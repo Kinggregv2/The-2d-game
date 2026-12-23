@@ -45,15 +45,15 @@ Stub a missing module for your own testing; do not write its file. Needed interf
 - Polygon corners sit at `radius` from the centre, first corner towards `angle`.
 - `view.COLORS`: stone, wood, water, entity as (r, g, b).
 
+## Added by world creation and baby mode
+- `menu.py`: the world creation screen (seed and baby mode, off by default). The game is built only after "Create". `python main.py 123` fills in the seed.
+- `new_game(seed, baby_mode)` in main.py makes a game without the screen, for testing. `game.baby_mode` holds the choice; a seed may be a number or a word.
+- `minimap.py`: top right corner, only in baby mode. North stays up. The player is white, NPCs are red.
+- `world.version` goes up when tiles change, so drawings of the terrain can be cached.
+
 ## Added by terrain (Python)
 - `setup(game)` creates `game.world`. It generates itself on first use from `game.seed` (random if missing); calling `generate(seed)` is only needed for a chosen or new world.
 - World is `world.size` (160) tiles square. Spawn is an open area in the middle with wood, stone and water within 12 tiles.
 - `set()` returns False when nothing changed: the outer wall is permanent. Check it before adding a collected tile to the inventory.
 - `random_open_point(min_dist=0)` returns the centre of a random open tile that far from the start, or None. All open tiles are reachable from spawn at generation.
 - `sh build_linux.sh` (needs uv) makes `dist/1d-game-linux.tar.gz`, a single program that needs no Python. Rebuild after changing any part. Keep `dist/` out of git.
-
-## Added by world creation and baby mode
-- `menu.py`: the world creation screen (seed and baby mode, off by default). The game is built only after "Create". `python main.py 123` fills in the seed.
-- `new_game(seed, baby_mode)` in main.py makes a game without the screen, for testing. `game.baby_mode` holds the choice; a seed may be a number or a word.
-- `minimap.py`: top right corner, only in baby mode. North stays up. The player is white, NPCs are red.
-- `world.version` goes up when tiles change, so drawings of the terrain can be cached.
