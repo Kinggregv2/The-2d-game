@@ -4,7 +4,10 @@ import sys
 
 import pygame
 
+import extreme
 import inventory
+import menu
+import minimap
 import npcs
 import player
 import terrain
@@ -16,9 +19,9 @@ FPS = 60
 FPS_UNFOCUSED = 20
 MAX_DT = 0.05  # seconds; keeps movement stable after a slow frame
 
-MODULES = (terrain, inventory, npcs, player, view)
+MODULES = (terrain, inventory, npcs, player, view, extreme, minimap)
 # The view paints the background, so it draws before everything else.
-DRAW_ORDER = (view, terrain, inventory, npcs, player)
+DRAW_ORDER = (view, extreme, terrain, inventory, npcs, player, minimap)
 
 
 def call(modules, hook, *args):
@@ -28,8 +31,8 @@ def call(modules, hook, *args):
             fn(*args)
 
 
-def new_game(seed=None):
-    game = Game(seed)
+def new_game(seed=None, baby_mode=False, extreme_mode=False):
+    game = Game(seed, baby_mode, extreme_mode)
     for module in MODULES:
         module.setup(game)
         if module is terrain:
@@ -49,6 +52,27 @@ def step(game, screen, events, dt):
     call(DRAW_ORDER, "draw", game, screen)
 
 
+def create_world(clock, seed=None):
+    """Show the world creation screen. Returns the new game, or None on quit."""
+    world_menu = menu.WorldMenu(seed)
+    pygame.key.set_repeat(400, 40)
+    try:
+        while not world_menu.done:
+            clock.tick(FPS if pygame.key.get_focused() else FPS_UNFOCUSED)
+            screen = pygame.display.get_surface()
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    return None
+                world_menu.handle_event(event, screen.get_size())
+                if world_menu.done:
+                    break
+            world_menu.draw(screen)
+            pygame.display.flip()
+    finally:
+        pygame.key.set_repeat()
+    return new_game(world_menu.seed, world_menu.baby_mode, world_menu.extreme_mode)
+
+
 def main():
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else None
     # Plain 2D window: skips loading the graphics driver, which saves memory.
@@ -58,9 +82,9 @@ def main():
     pygame.display.set_caption("1d game")
     pygame.display.set_mode(WINDOW, pygame.RESIZABLE)
     clock = pygame.time.Clock()
-    game = new_game(seed)
+    game = create_world(clock, seed)
     clock.tick()
-    while game.running:
+    while game and game.running:
         dt = clock.tick(FPS if pygame.key.get_focused() else FPS_UNFOCUSED) / 1000
         step(game, pygame.display.get_surface(), pygame.event.get(), dt)
         pygame.display.flip()

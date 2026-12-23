@@ -20,8 +20,11 @@ class Entity:
 
 
 class Game:
-    def __init__(self, seed=None):
+    def __init__(self, seed=None, baby_mode=False, extreme_mode=False):
         self.seed = random.randrange(10**9) if seed is None else seed
+        self.baby_mode = baby_mode  # only decides whether there is a minimap
+        self.extreme_mode = extreme_mode  # only decides whether bounced rays are drawn
+        self.sight = []  # what the 1D view hits this frame, set by view.draw
         self.world = None
         self.inventory = None
         self.npcs = None
