@@ -3,6 +3,7 @@
 ## From the user
 - Player is a shape living in a 2D world and sees it as a 1D line.
 - Distance is shown only by darkness: darker = further.
+- A lime crosshair (a vertical line) marks the middle of the view.
 - The player has two eyes. In each direction the nearer of the two distances counts (5 and 5.2 gives 5).
 - Attacks are done by spinning, and the view spins with the player. Other attacks come later.
 - Touching an edge of another shape always does the same damage, however blunt it is and whether or not it was an attack.

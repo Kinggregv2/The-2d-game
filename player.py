@@ -4,6 +4,7 @@ import math
 import pygame
 
 import combat
+from view import LINE_HEIGHT
 
 MOVE_SPEED = 3.0  # tiles per second
 TURN_SPEED = 2.4  # radians per second
@@ -11,6 +12,8 @@ MOUSE_TURN = 0.003  # radians per pixel
 SPIN_KEY = pygame.K_SPACE
 SLOW_BUTTON = 3    # right mouse button
 SLOW_PACE = 0.15   # speed of all creatures while it is held
+CROSSHAIR = (0, 255, 0)  # lime
+CROSSHAIR_WIDTH = 2       # pixels
 
 _font = None
 
@@ -86,8 +89,16 @@ def update(game, dt):
     game.combat.update(game, dt)  # after everyone has moved
 
 
+def _draw_crosshair(screen):
+    """Marks straight ahead. Drawn here, not in view, so fog does not darken it."""
+    width, height = screen.get_size()
+    screen.fill(CROSSHAIR, ((width - CROSSHAIR_WIDTH) // 2, (height - LINE_HEIGHT) // 2,
+                            CROSSHAIR_WIDTH, LINE_HEIGHT))
+
+
 def draw(game, screen):
     global _font
+    _draw_crosshair(screen)
     if _font is None:
         _font = pygame.font.Font(None, 26)
     p = game.player
