@@ -42,7 +42,7 @@ class Extra:
         self.path_timer -= dt
         if self.path_timer <= 0:
             self._find_paths()
-        self._walk(dt)
+        self._walk(dt * game.pace)  # slower while right click is held
 
     def _find_paths(self):
         """Walking distance to the player from every open tile nearby."""

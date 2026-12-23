@@ -51,7 +51,7 @@ Stub a missing module for your own testing; do not write its file. Needed interf
 
 ## Added by slow motion and creatures with parts
 - Holding right click sets `game.pace` to `player.SLOW_PACE` (0.15), otherwise it is 1. Anything that makes a creature move, turn, spin or wait must use `dt * game.pace`. Looking around with the mouse or arrows is not slowed.
-- `entity.age` runs at full speed and drives moving parts.
+- `entity.age` runs at full speed and drives moving parts. The stalker's walking is slowed too; the fog, dizziness and appearing timers are not.
 - An entity has a body (its own `sides` and `radius`, which set its level) and optional `parts`. `entity.shapes()` gives every polygon in the world right now, body first. `entity.reach` is the distance that holds them all. Any part can hurt and be hurt; health is shared. Only the body collides with blocks.
 - To add a creature with a square circling a pentagon body:
 
