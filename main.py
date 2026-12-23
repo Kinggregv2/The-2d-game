@@ -4,6 +4,7 @@ import sys
 
 import pygame
 
+import extreme
 import inventory
 import menu
 import minimap
@@ -18,9 +19,9 @@ FPS = 60
 FPS_UNFOCUSED = 20
 MAX_DT = 0.05  # seconds; keeps movement stable after a slow frame
 
-MODULES = (terrain, inventory, npcs, player, view, minimap)
+MODULES = (terrain, inventory, npcs, player, view, extreme, minimap)
 # The view paints the background, so it draws before everything else.
-DRAW_ORDER = (view, terrain, inventory, npcs, player, minimap)
+DRAW_ORDER = (view, extreme, terrain, inventory, npcs, player, minimap)
 
 
 def call(modules, hook, *args):
@@ -30,8 +31,8 @@ def call(modules, hook, *args):
             fn(*args)
 
 
-def new_game(seed=None, baby_mode=False):
-    game = Game(seed, baby_mode)
+def new_game(seed=None, baby_mode=False, extreme_mode=False):
+    game = Game(seed, baby_mode, extreme_mode)
     for module in MODULES:
         module.setup(game)
         if module is terrain:
@@ -69,7 +70,7 @@ def create_world(clock, seed=None):
             pygame.display.flip()
     finally:
         pygame.key.set_repeat()
-    return new_game(world_menu.seed, world_menu.baby_mode)
+    return new_game(world_menu.seed, world_menu.baby_mode, world_menu.extreme_mode)
 
 
 def main():

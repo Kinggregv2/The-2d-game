@@ -2,19 +2,26 @@
 import pygame
 
 MAX_SEED = 24  # characters
-ROWS = ("seed", "baby", "create")
+ROWS = ("seed", "baby", "extreme", "create")
+TOGGLES = {  # row: (attribute, label)
+    "baby": ("baby_mode", "Baby mode (minimap)"),
+    "extreme": ("extreme_mode", "Extreme mode (bouncing rays)"),
+}
 WHITE, DIM, BOX = (255, 255, 255), (150, 150, 150), (17, 17, 17)
 BORDER = (68, 68, 68)
-ROW_SIZE = (360, 40)
+ON, OFF = (60, 170, 80), (68, 68, 68)
+ROW_SIZE = (420, 40)
 ROW_GAP = 14
 
 
 class WorldMenu:
-    """Handle events and draw until `done`, then read `seed` and `baby_mode`."""
+    """Handle events and draw until `done`, then read `seed`, `baby_mode`
+    and `extreme_mode`."""
 
     def __init__(self, seed=None):
         self.seed_text = "" if seed is None else str(seed)
         self.baby_mode = False
+        self.extreme_mode = False
         self.row = 0
         self.done = False
         self.font = pygame.font.Font(None, 26)
@@ -41,7 +48,7 @@ class WorldMenu:
     def _key(self, event):
         row = ROWS[self.row]
         if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-            if row == "baby":
+            if row in TOGGLES:
                 self._activate()
             else:
                 self.done = True
@@ -58,15 +65,17 @@ class WorldMenu:
             self._activate()
 
     def _activate(self):
-        if ROWS[self.row] == "baby":
-            self.baby_mode = not self.baby_mode
-        elif ROWS[self.row] == "create":
+        row = ROWS[self.row]
+        if row in TOGGLES:
+            attribute = TOGGLES[row][0]
+            setattr(self, attribute, not getattr(self, attribute))
+        elif row == "create":
             self.done = True
 
     def _rects(self, size):
         w, h = ROW_SIZE
         x = (size[0] - w) // 2
-        y = size[1] // 2 - h - ROW_GAP
+        y = size[1] // 2 - (len(ROWS) * (h + ROW_GAP) - ROW_GAP) // 2
         return [pygame.Rect(x, y + i * (h + ROW_GAP), w, h) for i in range(len(ROWS))]
 
     def draw(self, screen):
@@ -75,20 +84,31 @@ class WorldMenu:
         title = self.title_font.render("Create world", True, WHITE)
         screen.blit(title, title.get_rect(midbottom=(rects[0].centerx, rects[0].top - 24)))
 
-        typing = ROWS[self.row] == "seed"
-        seed = self.seed_text + ("_" if typing else "")
-        texts = (
-            ("Seed", seed or "random", WHITE if self.seed_text else DIM),
-            ("Baby mode (minimap)", "on" if self.baby_mode else "off", WHITE),
-            ("Create", "", WHITE),
-        )
-        for i, (rect, (label, value, color)) in enumerate(zip(rects, texts)):
+        for i, (row, rect) in enumerate(zip(ROWS, rects)):
             pygame.draw.rect(screen, BOX, rect)
             pygame.draw.rect(screen, WHITE if i == self.row else BORDER, rect, 2)
-            left = self.font.render(label, True, WHITE)
-            if value:
-                screen.blit(left, left.get_rect(midleft=(rect.left + 12, rect.centery)))
-                right = self.font.render(value, True, color)
-                screen.blit(right, right.get_rect(midright=(rect.right - 12, rect.centery)))
+            if row == "seed":
+                self._text(screen, "Seed", midleft=(rect.left + 12, rect.centery))
+                shown = self.seed_text or "random"
+                self._text(screen, shown + ("_" if i == self.row else ""),
+                           WHITE if self.seed_text else DIM,
+                           midright=(rect.right - 12, rect.centery))
+            elif row in TOGGLES:
+                attribute, label = TOGGLES[row]
+                self._text(screen, label, midleft=(rect.left + 12, rect.centery))
+                self._switch(screen, rect, getattr(self, attribute))
             else:
-                screen.blit(left, left.get_rect(center=rect.center))
+                self._text(screen, "Create", center=rect.center)
+
+    def _text(self, screen, text, color=WHITE, **place):
+        image = self.font.render(text, True, color)
+        screen.blit(image, image.get_rect(**place))
+
+    def _switch(self, screen, rect, on):
+        track = pygame.Rect(0, 0, 44, 22)
+        track.midright = (rect.right - 12, rect.centery)
+        pygame.draw.rect(screen, ON if on else OFF, track)
+        knob = pygame.Rect(0, 0, 18, 18)
+        knob.midleft = (track.right - 20 if on else track.left + 2, track.centery)
+        pygame.draw.rect(screen, WHITE, knob)
+        self._text(screen, "on" if on else "off", midright=(track.left - 10, rect.centery))

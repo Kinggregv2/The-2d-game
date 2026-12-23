@@ -22,10 +22,12 @@ _line = None
 
 
 def _hit_polygon(ox, oy, dx, dy, e):
-    """Distance along the ray to an entity's outline, or infinity."""
+    """Distance along the ray to an entity's outline, and that side's direction.
+
+    The distance is infinity for a miss."""
     cx, cy, r = e.x - ox, e.y - oy, e.radius
     if abs(cx * dy - cy * dx) > r or cx * dx + cy * dy < -r:
-        return math.inf
+        return math.inf, None
     hits = []
     corners = []
     for i in range(e.sides):
@@ -39,14 +41,17 @@ def _hit_polygon(ox, oy, dx, dy, e):
             t = side_a / (side_a - side_b)
             dist = (ax + (bx - ax) * t) * dx + (ay + (by - ay) * t) * dy
             if dist >= 0:
-                hits.append(dist)
+                hits.append((dist, (bx - ax, by - ay)))
         ax, ay, side_a = bx, by, side_b
     # One hit ahead means the ray starts inside the shape: that is the viewer.
-    return min(hits) if len(hits) == 2 else math.inf
+    return min(hits) if len(hits) == 2 else (math.inf, None)
 
 
 def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
-    """First thing along a ray. `entities` limits which entities are checked."""
+    """First thing along a ray. `entities` limits which entities are checked.
+
+    `edge` of the result is the direction (x, y) of the surface that was hit.
+    """
     dx, dy = math.cos(angle), math.sin(angle)
     tx, ty = math.floor(x), math.floor(y)
     prev = (tx, ty)
@@ -58,13 +63,14 @@ def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
     next_y = (y - ty if dy < 0 else ty + 1 - y) * delta_y if dy else math.inf
 
     get = game.world.get
-    dist, material = max_dist, None
+    dist, material, edge = max_dist, None, None
     while True:
         t = min(next_x, next_y)
         if t >= max_dist:
             break
         prev = (tx, ty)
-        if next_x < next_y:
+        crossed_x = next_x < next_y
+        if crossed_x:
             tx += step_x
             next_x += delta_x
         else:
@@ -73,19 +79,21 @@ def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
         material = get(tx, ty)
         if material:
             dist = t
+            edge = (0, 1) if crossed_x else (1, 0)
             break
 
     entity = None
     for e in game.entities if entities is None else entities:
-        d = _hit_polygon(x, y, dx, dy, e)
+        d, side = _hit_polygon(x, y, dx, dy, e)
         if d < dist:
-            dist, entity = d, e
+            dist, entity, edge = d, e, side
     if entity:
         material = None
         tx, ty = prev = (math.floor(x + dx * dist), math.floor(y + dy * dist))
     kind = "entity" if entity else "material" if material else None
     return SimpleNamespace(
-        dist=dist, type=kind, material=material, entity=entity, tile=(tx, ty), prev=prev
+        dist=dist, type=kind, material=material, entity=entity, tile=(tx, ty), prev=prev,
+        edge=edge,
     )
 
 
