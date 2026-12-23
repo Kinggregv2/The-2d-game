@@ -73,7 +73,7 @@ game.npcs.spawn(x, y, sides=5, parts=[Part(4, 0.15, move=circle)])
 - `game.player` exists from the start (sides 3, radius 0.3, hp 10). Right after `terrain.setup`, main calls `game.world.generate(game.seed)` and moves the player to `spawn_point()`, so later `setup` calls can use the world. Do not generate again. `python main.py 123` fixes the seed.
 - Every module needs `setup(game)`. `update` gets dt of at most 0.05 and is skipped while `game.paused`. Set `game.running = False` to quit.
 - `draw`: view paints the whole background first, then the other modules draw on top. The window is resizable, so use `screen.get_size()`. The view is a 48px strip at mid-height: keep it clear.
-- Only pygame's display and font parts are started. Blind mode also starts the mixer.
+- Only pygame's display, font and mixer parts are started. The mixer is opened by `audio.start()`.
 - Keys taken: WASD, arrow keys, Esc (releases the mouse). Left click captures the mouse for turning.
 - `view.raycast(game, x, y, angle, max_dist=16, entities=None, tiles=None)`: with no hit, type is None and dist is max_dist. Share one `view.Tiles(game.world)` between many rays of the same frame to save time. An entity whose shape contains the start point is ignored.
 - Polygon corners sit at `radius` from the centre, first corner towards `angle`.
@@ -93,6 +93,14 @@ game.npcs.spawn(x, y, sides=5, parts=[Part(4, 0.15, move=circle)])
 - It replaces extreme mode (turning one on turns the other off). The minimap still shows if baby mode is on.
 - Anything drawn before `blind` in `DRAW_ORDER` is hidden. Put new pictures of the world there, and text or menus after it.
 - Settings are constants at the top of the file. Tones are made in code; there are no sound files.
+
+## Added by ray-traced sound
+- `audio.py`: the one sound output. Call `audio.start()` before playing anything; it returns False without a sound device. Mixer channel 0 belongs to blind mode, the rest to world sounds.
+- `sounds.py`: what makes a sound, and playing it. `sound_rays.py`: how it travels. Air, characters, wood, water and stone are all materials in one table, `MATERIALS`. At every boundary part bounces back and the rest goes on, depending on the material the sound runs into (so wood to air bounces less than air to wood).
+- 24 rays from the player, up to 4 bounces in a row. Each way to the source gives an echo with its own delay, volume, muffling and direction. Settings are constants at the top of both files.
+- Sound travels 100 tiles per second, slower than real, so echoes stand out.
+- Footsteps, spins and hits are found by watching `game.entities`, so new creatures make sound by themselves. For anything else, append `(name, x, y)` to `game.noises`.
+- `samples.py`: placeholder sounds made in code. A file with the same name in `sounds/` replaces one, see `sounds/README.md`. No AI-made audio.
 
 ## Added by the extras
 - `stalker.py`, `fog.py`, `dizziness.py`, `mimic.py`: optional surprises. To remove one, delete its file or set `ENABLED = False` in it. Nothing else changes. Settings are constants at the top of each file.

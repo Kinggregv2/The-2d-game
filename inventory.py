@@ -57,6 +57,7 @@ class Inventory:
         world.set(x, y, None)
         if world.get(x, y) == material:  # the world refused, e.g. at its border
             return False
+        self.game.noises.append((f"collect_{material}", x + 0.5, y + 0.5))
         return self.add(material)
 
     def place(self):
@@ -83,6 +84,7 @@ class Inventory:
         world.set(x, y, material)
         if world.get(x, y) != material:
             return False
+        self.game.noises.append((f"place_{material}", x + 0.5, y + 0.5))
         return self.remove(material)
 
     def _can_act(self):

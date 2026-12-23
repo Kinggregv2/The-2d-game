@@ -8,14 +8,15 @@ from array import array
 
 import pygame
 
+import audio
 import view
+from audio import SAMPLE_RATE
 
 SCANS_PER_SECOND = 2
 SCAN_PART = 0.9      # of the time between scans; the rest is a silent gap
 HIGH, LOW = 1760, 110  # hertz: touching something, and at the edge of sight
 VOLUME = 0.25        # of the loudest possible
 FADE_TIME = 0.005    # seconds to get loud or quiet, avoids clicks
-SAMPLE_RATE = 22050
 
 _font = None
 _next_scan = 0  # milliseconds, on pygame's clock
@@ -49,16 +50,11 @@ def scan(hits):
 
 
 def setup(game):
-    """Start the sound system, only for blind games."""
+    """Start the sound output, only for blind games."""
     global _next_scan
     _next_scan = 0
-    if not game.blind_mode:
-        pygame.mixer.quit()
-    elif not pygame.mixer.get_init():
-        try:
-            pygame.mixer.init(SAMPLE_RATE, -16, 2, 512, allowedchanges=0)
-        except pygame.error as error:
-            print("Blind mode has no sound:", error)
+    if game.blind_mode:
+        audio.start()
 
 
 def draw(game, screen):
@@ -79,4 +75,4 @@ def draw(game, screen):
     gap = 1000 // SCANS_PER_SECOND
     # Keep a steady beat, but do not catch up after a pause.
     _next_scan = _next_scan + gap if now - _next_scan < gap else now + gap
-    pygame.mixer.Channel(0).play(pygame.mixer.Sound(buffer=scan(game.sight)))
+    pygame.mixer.Channel(audio.BLIND_CHANNEL).play(pygame.mixer.Sound(buffer=scan(game.sight)))

@@ -86,6 +86,7 @@ class Game:
         self.extreme_mode = extreme_mode  # only decides whether bounced rays are drawn
         self.blind_mode = blind_mode  # the view is played as sound instead of drawn
         self.sight = []  # what the 1D view hits this frame, set by view.draw
+        self.noises = []  # (name, x, y) of sounds to play, see sounds.py
         self.extras = []  # optional surprises that are on, see extras.py
         self.world = None
         self.inventory = None

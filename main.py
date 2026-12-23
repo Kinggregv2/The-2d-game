@@ -12,6 +12,7 @@ import menu
 import minimap
 import npcs
 import player
+import sounds
 import terrain
 import tutorial
 import view
@@ -23,7 +24,7 @@ FPS_UNFOCUSED = 20
 MAX_DT = 0.05  # seconds; keeps movement stable after a slow frame
 
 # The tutorial reads Esc before player lets go of the mouse.
-MODULES = (terrain, inventory, npcs, tutorial, player, view, extreme, blind, minimap)
+MODULES = (terrain, inventory, npcs, tutorial, player, view, extreme, blind, minimap, sounds)
 # The view paints the background, so it draws before everything else.
 # The extras come second, because fog changes what the view shows.
 # Blind mode hides all of that, so it comes right after.
