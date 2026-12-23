@@ -33,5 +33,7 @@ class Game:
         self.combat = None
         self.player = Entity("player", 0.5, 0.5, sides=3, radius=0.3)
         self.entities = [self.player]
+        self.tutorial = None  # set by tutorial.start
         self.paused = False
         self.running = True
+        self.back_to_menu = False  # when it stops, show the menu instead of quitting

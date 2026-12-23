@@ -2,7 +2,7 @@
 import pygame
 
 MAX_SEED = 24  # characters
-ROWS = ("seed", "baby", "extreme", "create")
+ROWS = ("seed", "baby", "extreme", "create", "tutorial")
 TOGGLES = {  # row: (attribute, label)
     "baby": ("baby_mode", "Baby mode (minimap)"),
     "extreme": ("extreme_mode", "Extreme mode (bouncing rays)"),
@@ -15,13 +15,14 @@ ROW_GAP = 14
 
 
 class WorldMenu:
-    """Handle events and draw until `done`, then read `seed`, `baby_mode`
-    and `extreme_mode`."""
+    """Handle events and draw until `done`, then read `tutorial`, `seed`,
+    `baby_mode` and `extreme_mode`."""
 
     def __init__(self, seed=None):
         self.seed_text = "" if seed is None else str(seed)
         self.baby_mode = False
         self.extreme_mode = False
+        self.tutorial = False
         self.row = 0
         self.done = False
         self.font = pygame.font.Font(None, 26)
@@ -48,10 +49,10 @@ class WorldMenu:
     def _key(self, event):
         row = ROWS[self.row]
         if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-            if row in TOGGLES:
-                self._activate()
-            else:
+            if row == "seed":
                 self.done = True
+            else:
+                self._activate()
         elif event.key in (pygame.K_DOWN, pygame.K_TAB):
             self.row = (self.row + 1) % len(ROWS)
         elif event.key == pygame.K_UP:
@@ -71,6 +72,8 @@ class WorldMenu:
             setattr(self, attribute, not getattr(self, attribute))
         elif row == "create":
             self.done = True
+        elif row == "tutorial":
+            self.tutorial = self.done = True
 
     def _rects(self, size):
         w, h = ROW_SIZE
@@ -98,7 +101,7 @@ class WorldMenu:
                 self._text(screen, label, midleft=(rect.left + 12, rect.centery))
                 self._switch(screen, rect, getattr(self, attribute))
             else:
-                self._text(screen, "Create", center=rect.center)
+                self._text(screen, row.capitalize(), center=rect.center)
 
     def _text(self, screen, text, color=WHITE, **place):
         image = self.font.render(text, True, color)

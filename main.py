@@ -12,6 +12,7 @@ import minimap
 import npcs
 import player
 import terrain
+import tutorial
 import view
 from core import Game
 
@@ -20,10 +21,11 @@ FPS = 60
 FPS_UNFOCUSED = 20
 MAX_DT = 0.05  # seconds; keeps movement stable after a slow frame
 
-MODULES = (terrain, inventory, npcs, player, view, extreme, minimap)
+# The tutorial reads Esc before player lets go of the mouse.
+MODULES = (terrain, inventory, npcs, tutorial, player, view, extreme, minimap)
 # The view paints the background, so it draws before everything else.
 # The extras come second, because fog changes what the view shows.
-DRAW_ORDER = (view, extras, extreme, terrain, inventory, npcs, player, minimap)
+DRAW_ORDER = (view, extras, extreme, terrain, inventory, npcs, player, minimap, tutorial)
 
 
 def call(modules, hook, *args):
@@ -42,6 +44,12 @@ def new_game(seed=None, baby_mode=False, extreme_mode=False, with_extras=True):
             game.player.x, game.player.y = game.world.spawn_point()
     if with_extras:
         extras.setup(game)
+    return game
+
+
+def new_tutorial():
+    game = new_game(with_extras=False)
+    tutorial.start(game)
     return game
 
 
@@ -74,6 +82,8 @@ def create_world(clock, seed=None):
             pygame.display.flip()
     finally:
         pygame.key.set_repeat()
+    if world_menu.tutorial:
+        return new_tutorial()
     return new_game(world_menu.seed, world_menu.baby_mode, world_menu.extreme_mode)
 
 
@@ -86,12 +96,16 @@ def main():
     pygame.display.set_caption("1d game")
     pygame.display.set_mode(WINDOW, pygame.RESIZABLE)
     clock = pygame.time.Clock()
-    game = create_world(clock, seed)
-    clock.tick()
-    while game and game.running:
-        dt = clock.tick(FPS if pygame.key.get_focused() else FPS_UNFOCUSED) / 1000
-        step(game, pygame.display.get_surface(), pygame.event.get(), dt)
-        pygame.display.flip()
+    while game := create_world(clock, seed):
+        clock.tick()
+        while game.running:
+            dt = clock.tick(FPS if pygame.key.get_focused() else FPS_UNFOCUSED) / 1000
+            step(game, pygame.display.get_surface(), pygame.event.get(), dt)
+            pygame.display.flip()
+        if not game.back_to_menu:
+            break
+        pygame.event.set_grab(False)
+        pygame.mouse.set_visible(True)
     pygame.quit()
 
 
