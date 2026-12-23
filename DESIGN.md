@@ -48,3 +48,4 @@ Stub a missing module for your own testing; do not write its file. Needed interf
 - World is `world.size` (160) tiles square. Spawn is an open area in the middle with wood, stone and water within 12 tiles.
 - `set()` returns False when nothing changed: the outer wall is permanent. Check it before adding a collected tile to the inventory.
 - `random_open_point(min_dist=0)` returns the centre of a random open tile that far from the start, or None. All open tiles are reachable from spawn at generation.
+- `sh build_linux.sh` (needs uv) makes `dist/1d-game-linux.tar.gz`, a single program that needs no Python. Rebuild after changing any part. Keep `dist/` out of git.
