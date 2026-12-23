@@ -27,7 +27,7 @@ contents:
     dst: /usr/share/doc/1d-game/copyright
     file_info: {mode: 0644}
     packager: deb
-# SDL loads the X11 libraries when it opens the window.
+# SDL loads the X11 libraries when it opens the window, and libpulse for sound.
 overrides:
   rpm:
     depends:
@@ -41,6 +41,7 @@ overrides:
       - libXrandr.so.2()(64bit)
       - libXfixes.so.3()(64bit)
       - libxkbcommon.so.0()(64bit)
+      - libpulse.so.0()(64bit)
   deb:
     depends:
       - libc6 (>= 2.28)
@@ -53,6 +54,7 @@ overrides:
       - libxrandr2
       - libxfixes3
       - libxkbcommon0
+      - libpulse0
   archlinux:
     depends:
       - glibc
@@ -65,3 +67,4 @@ overrides:
       - libxrandr
       - libxfixes
       - libxkbcommon
+      - libpulse
