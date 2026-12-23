@@ -88,7 +88,7 @@ class Walk(Lesson):
 
 
 class Distance(Lesson):
-    text = "Darker means further away. Things get brighter as you come closer. The middle of the line is straight ahead."
+    text = "Darker means further away. Things get brighter as you come closer. The lime mark is straight ahead."
     goal = "Face something dark, then walk to it until it is bright"
 
     def start(self, game):
@@ -115,7 +115,7 @@ class Colors(Lesson):
 
 
 class Collect(Lesson):
-    text = "You can collect what is right in front of you. Get close, keep it in the middle of the line and press F."
+    text = "You can collect what is right in front of you. Get close, keep it on the lime mark and press F."
     goal = "Collect some wood"
 
     def start(self, game):
