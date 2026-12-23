@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=1d game
+Comment=Explore a 2D world through a 1D line
+Exec=1d-game
+Terminal=false
+Categories=Game;

@@ -1,0 +1,70 @@
+# Package details for build_packages.sh
+name: 1d-game
+arch: amd64
+platform: linux
+version: ${VERSION}
+section: games
+maintainer: Kinggregv2 <358423233+Kinggregv2@users.noreply.github.com>
+description: A shape in a 2D world that sees only a 1D line.
+homepage: https://github.com/Kinggregv2/The-2d-game
+license: GPL-3.0
+contents:
+  - src: 1d-game
+    dst: /usr/bin/1d-game
+    file_info: {mode: 0755}
+  - src: 1d-game.desktop
+    dst: /usr/share/applications/1d-game.desktop
+    file_info: {mode: 0644}
+  - src: LICENSE
+    dst: /usr/share/licenses/1d-game/LICENSE
+    file_info: {mode: 0644}
+    packager: rpm
+  - src: LICENSE
+    dst: /usr/share/licenses/1d-game/LICENSE
+    file_info: {mode: 0644}
+    packager: archlinux
+  - src: LICENSE
+    dst: /usr/share/doc/1d-game/copyright
+    file_info: {mode: 0644}
+    packager: deb
+# SDL loads the X11 libraries when it opens the window, and libpulse for sound.
+overrides:
+  rpm:
+    depends:
+      - libc.so.6(GLIBC_2.28)(64bit)
+      - libstdc++.so.6()(64bit)
+      - libz.so.1()(64bit)
+      - libX11.so.6()(64bit)
+      - libXext.so.6()(64bit)
+      - libXcursor.so.1()(64bit)
+      - libXi.so.6()(64bit)
+      - libXrandr.so.2()(64bit)
+      - libXfixes.so.3()(64bit)
+      - libxkbcommon.so.0()(64bit)
+      - libpulse.so.0()(64bit)
+  deb:
+    depends:
+      - libc6 (>= 2.28)
+      - libstdc++6
+      - zlib1g
+      - libx11-6
+      - libxext6
+      - libxcursor1
+      - libxi6
+      - libxrandr2
+      - libxfixes3
+      - libxkbcommon0
+      - libpulse0
+  archlinux:
+    depends:
+      - glibc
+      - gcc-libs
+      - zlib
+      - libx11
+      - libxext
+      - libxcursor
+      - libxi
+      - libxrandr
+      - libxfixes
+      - libxkbcommon
+      - libpulse

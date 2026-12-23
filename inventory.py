@@ -57,6 +57,7 @@ class Inventory:
         world.set(x, y, None)
         if world.get(x, y) == material:  # the world refused, e.g. at its border
             return False
+        self.game.noises.append((f"collect_{material}", x + 0.5, y + 0.5))
         return self.add(material)
 
     def place(self):
@@ -83,6 +84,7 @@ class Inventory:
         world.set(x, y, material)
         if world.get(x, y) != material:
             return False
+        self.game.noises.append((f"place_{material}", x + 0.5, y + 0.5))
         return self.remove(material)
 
     def _can_act(self):
@@ -90,10 +92,9 @@ class Inventory:
         return player is not None and player.hp > 0
 
     def _look(self):
-        from view import raycast  # imported late: view is set up after inventory
+        from view import look_ahead  # imported late: view is set up after inventory
 
-        p = self.game.player
-        return raycast(self.game, p.x, p.y, p.angle)
+        return look_ahead(self.game)
 
 
 def _touches_tile(entity, tx, ty):
