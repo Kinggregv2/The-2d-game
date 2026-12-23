@@ -98,7 +98,8 @@ def _draw_crosshair(screen):
 
 def draw(game, screen):
     global _font
-    _draw_crosshair(screen)
+    if not game.blind_mode:  # there is no picture to aim in
+        _draw_crosshair(screen)
     if _font is None:
         _font = pygame.font.Font(None, 26)
     p = game.player
