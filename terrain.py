@@ -27,7 +27,6 @@ class World:
         self.config = CONFIG
         self.size = CONFIG["size"]
         self.seed = seed
-        self.version = 0  # goes up whenever a tile may have changed
         self._tiles = None  # generated on first use, or by generate()
         self._start = (0, 0)
         self._rng = None
@@ -38,7 +37,6 @@ class World:
         if seed is None:
             seed = random.randrange(10**9)
         self.seed = seed
-        self.version += 1
         self._rng = random.Random(str(seed))
         n = self.size = self.config["size"]
         self._tiles = bytearray([STONE]) * (n * n)
@@ -65,7 +63,6 @@ class World:
         self._ensure()
         if material not in NAMES:
             return False
-        self.version += 1
         return self._put(x, y, NAMES.index(material))
 
     def is_solid(self, x, y):

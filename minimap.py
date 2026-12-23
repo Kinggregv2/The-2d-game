@@ -1,78 +1,70 @@
-"""Baby mode only: a small map from above in the top right corner."""
+"""Baby mode only: a small map in the top right corner of what is in view now.
+
+It draws only what the rays of the 1D view hit, so nothing behind the player
+or behind a wall shows up.
+"""
 import math
 
 import pygame
 
-from view import COLORS, LINE_HEIGHT
+from view import COLORS, LINE_HEIGHT, RAY_OFFSETS, VIEW_DISTANCE
 
-RADIUS = 16      # tiles shown in each direction, the same as the view distance
+RADIUS = math.ceil(VIEW_DISTANCE)  # tiles shown in each direction
 TILE = 5         # pixels per tile; shrinks in small windows
 MARGIN = 12
-GROUND = (28, 28, 28)
+GROUND = (45, 45, 45)
 BORDER = (68, 68, 68)
 PLAYER = (255, 255, 255)  # white, so the player stands out from the NPCs
 
 
-class Minimap:
-    def __init__(self):
-        self._tiles = None  # terrain picture, redrawn only when it changes
-        self._drawn = None
-
-    def _terrain(self, world, cx, cy, tile):
-        state = (world, world.version, cx, cy, tile)
-        if state != self._drawn:
-            # One spare tile on every side lets the map scroll smoothly.
-            n = RADIUS * 2 + 3
-            self._tiles = pygame.Surface((n * tile, n * tile))
-            self._tiles.fill(GROUND)
-            for row in range(n):
-                for col in range(n):
-                    material = world.get(cx - RADIUS - 1 + col, cy - RADIUS - 1 + row)
-                    if material:
-                        self._tiles.fill(COLORS[material], (col * tile, row * tile, tile, tile))
-            self._drawn = state
-        return self._tiles
-
-    def draw(self, game, screen):
-        width, height = screen.get_size()
-        room = min(width, (height - LINE_HEIGHT) // 2) - MARGIN * 2
-        tile = min(TILE, room // (RADIUS * 2 + 1))
-        if tile < 1:
-            return
-        p = game.player
-        size = (RADIUS * 2 + 1) * tile
-        area = pygame.Rect(width - size - MARGIN, MARGIN, size, size)
-        cx, cy = math.floor(p.x), math.floor(p.y)
-        terrain = self._terrain(game.world, cx, cy, tile)
-
-        old_clip = screen.get_clip()
-        screen.set_clip(area.clip(old_clip))
-        mid = size / 2
-        first = RADIUS + 1  # tiles left of (and above) the player's own tile
-        screen.blit(terrain, (area.x + round(mid - (first + p.x - cx) * tile),
-                              area.y + round(mid - (first + p.y - cy) * tile)))
-        for e in [*(e for e in game.entities if e is not p), p]:
-            x = area.x + mid + (e.x - p.x) * tile
-            y = area.y + mid + (e.y - p.y) * tile
-            r = max(4, e.radius * tile * 2)  # larger than life, to be readable
-            if not area.inflate(r * 2, r * 2).collidepoint(x, y):
-                continue
-            corners = []
-            for i in range(e.sides):
-                a = e.angle + i * math.tau / e.sides
-                corners.append((x + math.cos(a) * r, y + math.sin(a) * r))
-            pygame.draw.polygon(screen, PLAYER if e is p else COLORS["entity"], corners)
-            if e is p:
-                tip = (x + math.cos(e.angle) * r * 2.5, y + math.sin(e.angle) * r * 2.5)
-                pygame.draw.line(screen, PLAYER, (x, y), tip)
-        screen.set_clip(old_clip)
-        pygame.draw.rect(screen, BORDER, area.inflate(4, 4), 2)
+def _polygon(screen, color, x, y, entity, radius):
+    corners = []
+    for i in range(entity.sides):
+        a = entity.angle + i * math.tau / entity.sides
+        corners.append((x + math.cos(a) * radius, y + math.sin(a) * radius))
+    pygame.draw.polygon(screen, color, corners)
 
 
 def setup(game):
-    game.minimap = Minimap() if game.baby_mode else None
+    pass
 
 
 def draw(game, screen):
-    if game.minimap:
-        game.minimap.draw(game, screen)
+    if not game.baby_mode:
+        return
+    width, height = screen.get_size()
+    room = min(width, (height - LINE_HEIGHT) // 2) - MARGIN * 2
+    tile = min(TILE, room // (RADIUS * 2 + 1))
+    if tile < 1:
+        return
+    p = game.player
+    size = (RADIUS * 2 + 1) * tile
+    area = pygame.Rect(width - size - MARGIN, MARGIN, size, size)
+
+    def to_map(x, y):
+        return (area.x + size / 2 + (x - p.x) * tile, area.y + size / 2 + (y - p.y) * tile)
+
+    ground = [to_map(p.x, p.y)]
+    tiles, entities = {}, {}
+    for offset, hit in zip(RAY_OFFSETS, game.sight):
+        a = p.angle + offset
+        ground.append(to_map(p.x + math.cos(a) * hit.dist, p.y + math.sin(a) * hit.dist))
+        if hit.type == "material":
+            tiles[hit.tile] = hit.material
+        elif hit.type == "entity":
+            entities[hit.entity.id] = hit.entity
+
+    old_clip = screen.get_clip()
+    screen.set_clip(area.clip(old_clip))
+    screen.fill((0, 0, 0), area)
+    pygame.draw.polygon(screen, GROUND, ground)
+    for (tx, ty), material in tiles.items():
+        left, top = map(round, to_map(tx, ty))
+        right, bottom = map(round, to_map(tx + 1, ty + 1))
+        screen.fill(COLORS[material], (left, top, right - left, bottom - top))
+    for e in entities.values():
+        # Larger than life, to be readable.
+        _polygon(screen, COLORS["entity"], *to_map(e.x, e.y), e, max(4, e.radius * tile * 2))
+    _polygon(screen, PLAYER, *to_map(p.x, p.y), p, max(4, p.radius * tile * 2))
+    screen.set_clip(old_clip)
+    pygame.draw.rect(screen, BORDER, area.inflate(4, 4), 2)

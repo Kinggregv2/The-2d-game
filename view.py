@@ -15,7 +15,7 @@ COLORS = {
     "entity": (255, 40, 40),
 }
 
-_OFFSETS = [
+RAY_OFFSETS = [
     math.atan(((i + 0.5) / COLUMNS * 2 - 1) * math.tan(FOV / 2)) for i in range(COLUMNS)
 ]
 _line = None
@@ -94,16 +94,20 @@ def setup(game):
     _line = pygame.Surface((COLUMNS, 1))  # truly one-dimensional
 
 
-def line_colors(game):
-    """The colors the player sees, left to right."""
+def look(game):
+    """What each ray of the view hits, left to right."""
     p = game.player
     near = [
         e for e in game.entities
         if e is not p and math.hypot(e.x - p.x, e.y - p.y) < VIEW_DISTANCE + e.radius
     ]
+    return [raycast(game, p.x, p.y, p.angle + offset, entities=near) for offset in RAY_OFFSETS]
+
+
+def line_colors(hits):
+    """The colors the player sees, left to right."""
     colors = []
-    for offset in _OFFSETS:
-        hit = raycast(game, p.x, p.y, p.angle + offset, entities=near)
+    for hit in hits:
         if hit.type is None:
             colors.append((0, 0, 0))
             continue
@@ -114,7 +118,8 @@ def line_colors(game):
 
 
 def draw(game, screen):
-    for i, color in enumerate(line_colors(game)):
+    game.sight = look(game)
+    for i, color in enumerate(line_colors(game.sight)):
         _line.set_at((i, 0), color)
     screen.fill((0, 0, 0))
     width, height = screen.get_size()

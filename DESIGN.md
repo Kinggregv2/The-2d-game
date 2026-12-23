@@ -9,6 +9,7 @@
 - Not JavaScript or HTML.
 - The main difficulty is getting all necessary game information from the 1D view. Do not add anything on screen that gives away the surroundings.
 - Creating a world asks for baby mode, on or off. It only decides whether there is a minimap in the corner; it must not change anything else.
+- The minimap shows only what the player can see at that moment: nothing through walls, nothing behind the player.
 
 ## Working defaults (coordinator's picks, not the user's; easy to change)
 - Python 3 with pygame-ce. No other dependencies. Run with `python main.py`.
@@ -48,8 +49,7 @@ Stub a missing module for your own testing; do not write its file. Needed interf
 ## Added by world creation and baby mode
 - `menu.py`: the world creation screen (seed and baby mode, off by default). The game is built only after "Create". `python main.py 123` fills in the seed.
 - `new_game(seed, baby_mode)` in main.py makes a game without the screen, for testing. `game.baby_mode` holds the choice; a seed may be a number or a word.
-- `minimap.py`: top right corner, only in baby mode. North stays up. The player is white, NPCs are red.
-- `world.version` goes up when tiles change, so drawings of the terrain can be cached.
+- `minimap.py`: top right corner, only in baby mode. North stays up. The player is white, NPCs are red. It draws only `game.sight`, the ray hits of the 1D view this frame.
 
 ## Added by terrain (Python)
 - `setup(game)` creates `game.world`. It generates itself on first use from `game.seed` (random if missing); calling `generate(seed)` is only needed for a chosen or new world.
