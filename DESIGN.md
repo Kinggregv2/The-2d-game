@@ -3,6 +3,9 @@
 ## From the user
 - Player is a shape living in a 2D world and sees it as a 1D line.
 - Distance is shown only by darkness: darker = further.
+- Attacks are done by spinning, and the view spins with the player. Other attacks come later.
+- Touching an edge of another shape always does the same damage, however blunt it is and whether or not it was an attack.
+- An NPC of a higher level than the player fights back when attacked.
 - All characters are regular polygons. Level = sides - 2 (triangle 1, square 2, ...).
 - Materials: stone gray, wood brown, water blue. Players and NPCs red.
 - No AI-made art of any kind. If art is needed, ask the user to make it. Plain colors drawn by code are fine.
@@ -18,7 +21,7 @@
 | main.py, core.py, view.py, player.py, requirements.txt | 1D view and movement |
 | terrain.py | Terrain generation |
 | inventory.py | Inventory system |
-| npcs.py | NPCs and levels |
+| npcs.py, combat.py | NPCs, levels and fighting |
 
 ## Interfaces
 - core: class `Game` with `.world`, `.inventory`, `.npcs`, `.entities` (list), `.player`. main.py builds it, calls each module's `setup(game)` in the order terrain, inventory, npcs, player, view, then runs the loop. Optional per-module hooks: `handle_event(game, event)`, `update(game, dt)` (dt in seconds), `draw(game, screen)`.
@@ -32,6 +35,13 @@
 - view: `raycast(game,x,y,angle)` returns an object with dist, type ('material'|'entity'|None), material, entity, tile (x,y), prev (last empty tile before the hit)
 
 Stub a missing module for your own testing; do not write its file. Needed interface changes go in this file.
+
+## Added by spin attacks
+- Key taken: Space, one full spin. `combat.start_spin(entity)` starts one, `entity.spin` is the radians left (0 when not spinning).
+- "Edge" is read as a corner: a corner entering another shape takes `combat.DAMAGE` (1) from that shape's `hp`. Each corner hurts once per touch, so ramming does 1 damage and a full spin up to 3 or 4, whatever the level (`HIT_GAP`).
+- `game.combat.update` runs at the end of `player.update`. It also pushes overlapping shapes apart, so movement code does not check for other shapes.
+- At 0 hp an NPC is removed; the player returns to the spawn point with full health and the same inventory.
+- Settings are constants at the top of combat.py and npcs.py. How the player levels up is not decided.
 
 ## Added by 1D view and movement
 - `game.player` exists from the start (sides 3, radius 0.3, hp 10). Right after `terrain.setup`, main calls `game.world.generate(game.seed)` and moves the player to `spawn_point()`, so later `setup` calls can use the world. Do not generate again. `python main.py 123` fixes the seed.
