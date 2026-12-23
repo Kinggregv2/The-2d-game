@@ -48,7 +48,8 @@ def draw(game, screen):
     tiles, entities = {}, {}
     for offset, hit in zip(RAY_OFFSETS, game.sight):
         a = p.angle + offset
-        ground.append(to_map(p.x + math.cos(a) * hit.dist, p.y + math.sin(a) * hit.dist))
+        x, y = hit.start  # the eye that saw it
+        ground.append(to_map(x + math.cos(a) * hit.dist, y + math.sin(a) * hit.dist))
         if hit.type == "material":
             tiles[hit.tile] = hit.material
         elif hit.type == "entity":

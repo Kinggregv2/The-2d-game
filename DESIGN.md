@@ -3,6 +3,7 @@
 ## From the user
 - Player is a shape living in a 2D world and sees it as a 1D line.
 - Distance is shown only by darkness: darker = further.
+- The player has two eyes. In each direction the nearer of the two distances counts (5 and 5.2 gives 5).
 - Attacks are done by spinning, and the view spins with the player. Other attacks come later.
 - Touching an edge of another shape always does the same damage, however blunt it is and whether or not it was an attack.
 - An NPC of a higher level than the player fights back when attacked.
@@ -55,6 +56,8 @@ Stub a missing module for your own testing; do not write its file. Needed interf
 - Keys taken: WASD, arrow keys, Esc (releases the mouse). Left click captures the mouse for turning.
 - `view.raycast(game, x, y, angle, max_dist=16, entities=None)`: with no hit, type is None and dist is max_dist. An entity whose shape contains the start point is ignored.
 - Polygon corners sit at `radius` from the centre, first corner towards `angle`.
+- The two eyes sit slightly in front of the player's centre, 0.2 tiles apart (`EYE_FORWARD`, `EYE_SIDE` in view.py). `game.sight` holds only the nearer hit per direction, and everything that asks what the player sees should use it. `view.look_ahead(game)` is the same for the middle of the view.
+- `raycast` results also have `start`, where the ray began: the eye that saw it. Do not measure `dist` from the player's centre.
 - `view.COLORS`: stone, wood, water, entity as (r, g, b).
 
 ## Added by world creation and baby mode

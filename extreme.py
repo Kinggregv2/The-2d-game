@@ -23,9 +23,10 @@ _frame = 0
 
 
 def bounce(game, angle, hit):
-    """Follow a ray after its first hit. Yields (hit, distance travelled)."""
-    p = game.player
-    x, y, travelled = p.x, p.y, 0.0
+    """Follow a ray after its first hit. Yields (hit, distance travelled).
+
+    It starts from the eye that saw the first hit."""
+    (x, y), travelled = hit.start, 0.0
     dx, dy = math.cos(angle), math.sin(angle)
     for _ in range(BOUNCES):
         if hit.type is None:
