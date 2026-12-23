@@ -55,7 +55,7 @@ def _can_move(game, npc, x, y):
             continue
         after = math.hypot(other.x - x, other.y - y)
         before = math.hypot(other.x - npc.x, other.y - npc.y)
-        if after < npc.radius + other.radius and after < before:
+        if after < npc.reach + other.reach and after < before:
             return False
     return True
 
@@ -106,12 +106,14 @@ class Npcs:
         self._minds = {}  # entity id -> _Mind
         self._fights = {}  # entity id -> _Fight, against the player
 
-    def spawn(self, x, y, sides=None):
-        """Add an NPC. Without sides given, they are rolled."""
+    def spawn(self, x, y, sides=None, radius=RADIUS, parts=()):
+        """Add an NPC. Without sides given, they are rolled.
+
+        `parts` is a list of core.Part, for creatures made of several shapes."""
         if sides is None:
             sides = roll_sides()
-        npc = Entity("npc", x, y, max(3, int(sides)), RADIUS,
-                     angle=random.uniform(0, math.tau), hp=HP)
+        npc = Entity("npc", x, y, max(3, int(sides)), radius,
+                     angle=random.uniform(0, math.tau), hp=HP, parts=parts)
         self.game.entities.append(npc)
         return npc
 
@@ -171,7 +173,7 @@ class Npcs:
             return
         if fight.rest > 0:
             fight.rest -= dt
-        elif dist < SPIN_DISTANCE and start_spin(npc):
+        elif dist < max(SPIN_DISTANCE, npc.reach + player.reach + 0.3) and start_spin(npc):
             fight.rest = SPIN_TIME + SPIN_REST
         if not npc.spin:
             _turn(npc, math.atan2(dy, dx), dt)
@@ -219,4 +221,4 @@ def update(game, dt):
     if not game.npcs.populated:
         game.npcs.populated = True
         game.npcs.populate()
-    game.npcs.update(dt)
+    game.npcs.update(dt * game.pace)

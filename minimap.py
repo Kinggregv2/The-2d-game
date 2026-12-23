@@ -17,12 +17,18 @@ BORDER = (68, 68, 68)
 PLAYER = (255, 255, 255)  # white, so the player stands out from the NPCs
 
 
-def _polygon(screen, color, x, y, entity, radius):
-    corners = []
-    for i in range(entity.sides):
-        a = entity.angle + i * math.tau / entity.sides
-        corners.append((x + math.cos(a) * radius, y + math.sin(a) * radius))
-    pygame.draw.polygon(screen, color, corners)
+def _draw_entity(screen, color, x, y, entity, tile):
+    # Larger than life, to be readable.
+    scale = max(4 / entity.radius, tile * 2)
+    for shape in entity.shapes():
+        cx = x + (shape.x - entity.x) * scale
+        cy = y + (shape.y - entity.y) * scale
+        corners = []
+        for i in range(shape.sides):
+            a = shape.angle + i * math.tau / shape.sides
+            corners.append((cx + math.cos(a) * shape.radius * scale,
+                            cy + math.sin(a) * shape.radius * scale))
+        pygame.draw.polygon(screen, color, corners)
 
 
 def setup(game):
@@ -64,8 +70,7 @@ def draw(game, screen):
         right, bottom = map(round, to_map(tx + 1, ty + 1))
         screen.fill(COLORS[material], (left, top, right - left, bottom - top))
     for e in entities.values():
-        # Larger than life, to be readable.
-        _polygon(screen, COLORS["entity"], *to_map(e.x, e.y), e, max(4, e.radius * tile * 2))
-    _polygon(screen, PLAYER, *to_map(p.x, p.y), p, max(4, p.radius * tile * 2))
+        _draw_entity(screen, COLORS["entity"], *to_map(e.x, e.y), e, tile)
+    _draw_entity(screen, PLAYER, *to_map(p.x, p.y), p, tile)
     screen.set_clip(old_clip)
     pygame.draw.rect(screen, BORDER, area.inflate(4, 4), 2)

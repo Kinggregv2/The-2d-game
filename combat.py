@@ -92,9 +92,12 @@ class Combat:
     def __init__(self):
         self.time = 0.0
         self._last_hit = {}    # (hurt id, other id) -> time
-        self._last_touch = {}  # (hurt id, other id, corner) -> time
+        self._last_touch = {}  # (hurt id, other id, part, corner) -> time
 
     def update(self, game, dt):
+        for e in game.entities:
+            e.age += dt  # parts keep moving at full speed
+        dt *= game.pace
         self.time += dt
         for e in game.entities:
             if e.spin > 0:
@@ -106,8 +109,10 @@ class Combat:
         entities = list(game.entities)
         for i, a in enumerate(entities):
             for b in entities[i + 1:]:
-                if math.hypot(a.x - b.x, a.y - b.y) < a.radius + b.radius:
-                    self._touch(game, a, b)
+                if math.hypot(a.x - b.x, a.y - b.y) < a.reach + b.reach:
+                    for part_a in range(len(a.parts) + 1):
+                        for part_b in range(len(b.parts) + 1):
+                            self._touch(game, a, b, part_a, part_b)
         for e in entities:
             if e.hp <= 0:
                 _die(game, e)
@@ -115,13 +120,18 @@ class Combat:
     def _recent(self, times, gap):
         return {key: t for key, t in times.items() if self.time - t < gap}
 
-    def _touch(self, game, a, b):
-        corners_a, corners_b = corners(a), corners(b)
-        push = _overlap(a, b, corners_a, corners_b)
+    def _touch(self, game, a, b, part_a, part_b):
+        """Check one shape of a against one of b. Number 0 is the body."""
+        shape_a, shape_b = a.shapes()[part_a], b.shapes()[part_b]
+        near = shape_a.radius + shape_b.radius
+        if math.hypot(shape_a.x - shape_b.x, shape_a.y - shape_b.y) >= near:
+            return
+        corners_a, corners_b = corners(shape_a), corners(shape_b)
+        push = _overlap(shape_a, shape_b, corners_a, corners_b)
         if push is None:
             return
-        self._hurt(a, b, _inside(corners_b, a))
-        self._hurt(b, a, _inside(corners_a, b))
+        self._hurt(a, b, [(part_b, i) for i in _inside(corners_b, shape_a)])
+        self._hurt(b, a, [(part_a, i) for i in _inside(corners_a, shape_b)])
         for attacker, other in ((a, b), (b, a)):
             if attacker is game.player and attacker.spin > 0:
                 game.npcs.attacked(other)
@@ -130,7 +140,7 @@ class Combat:
     def _hurt(self, entity, other, touching):
         """Damage the entity if a corner of the other one newly entered it."""
         pair = (entity.id, other.id)
-        touches = [(*pair, corner) for corner in touching]
+        touches = [(*pair, *corner) for corner in touching]
         is_new = any(touch not in self._last_touch for touch in touches)
         if is_new and pair not in self._last_hit:
             entity.hp -= DAMAGE
