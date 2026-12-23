@@ -7,6 +7,8 @@
 - Materials: stone gray, wood brown, water blue. Players and NPCs red.
 - No AI-made art of any kind. If art is needed, ask the user to make it. Plain colors drawn by code are fine.
 - Not JavaScript or HTML.
+- The main difficulty is getting all necessary game information from the 1D view. Do not add anything on screen that gives away the surroundings.
+- Creating a world asks for baby mode, on or off. It only decides whether there is a minimap in the corner; it must not change anything else.
 
 ## Working defaults (coordinator's picks, not the user's; easy to change)
 - Python 3 with pygame-ce. No other dependencies. Run with `python main.py`.
@@ -49,3 +51,9 @@ Stub a missing module for your own testing; do not write its file. Needed interf
 - `set()` returns False when nothing changed: the outer wall is permanent. Check it before adding a collected tile to the inventory.
 - `random_open_point(min_dist=0)` returns the centre of a random open tile that far from the start, or None. All open tiles are reachable from spawn at generation.
 - `sh build_linux.sh` (needs uv) makes `dist/1d-game-linux.tar.gz`, a single program that needs no Python. Rebuild after changing any part. Keep `dist/` out of git.
+
+## Added by world creation and baby mode
+- `menu.py`: the world creation screen (seed and baby mode, off by default). The game is built only after "Create". `python main.py 123` fills in the seed.
+- `new_game(seed, baby_mode)` in main.py makes a game without the screen, for testing. `game.baby_mode` holds the choice; a seed may be a number or a word.
+- `minimap.py`: top right corner, only in baby mode. North stays up. The player is white, NPCs are red.
+- `world.version` goes up when tiles change, so drawings of the terrain can be cached.
