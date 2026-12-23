@@ -73,8 +73,8 @@ def _outline_crossings(ox, oy, dx, dy, shape):
         return []
     found = []
     step = math.tau / shape.sides
-    corners = [(cx + math.cos(shape.angle + i * step) * r,
-                cy + math.sin(shape.angle + i * step) * r) for i in range(shape.sides)]
+    corners = [(cx + math.cos(shape.first_corner + i * step) * r,
+                cy + math.sin(shape.first_corner + i * step) * r) for i in range(shape.sides)]
     ax, ay = corners[-1]
     for bx, by in corners:
         side_a, side_b = ax * dy - ay * dx, bx * dy - by * dx
