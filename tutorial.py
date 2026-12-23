@@ -14,6 +14,7 @@ from view import LINE_HEIGHT, look_ahead
 ROOM_SIZE = 24    # tiles
 CLOSE = 1.5       # tiles; counts as having walked up to something
 FAR = 7           # tiles; counts as dark in the distance lesson
+SLOW_TIME = 800   # milliseconds to watch the shape in the slow motion lesson
 DONE_TIME = 1.2   # seconds "Done" shows before the next lesson
 SHAPE_SIDES = 4   # the shape in the levels lesson
 MAX_TEXT_WIDTH = 640
@@ -159,6 +160,27 @@ class Levels(Lesson):
         return hit.entity is self.shape and hit.dist < CLOSE
 
 
+class SlowMotion(Lesson):
+    text = ("Hold the right mouse button to make every shape really slow, you too. You can still look around "
+            "at normal speed. Use it to work out what shape something is.")
+    goal = "Face the red shape and hold the right mouse button for a moment"
+
+    def start(self, game):
+        self.shape = _spawn(game, SHAPE_SIDES)
+        self.since = None
+
+    def done(self, game):
+        if self.shape not in game.entities:  # killed
+            self.start(game)
+        if game.pace == 1 or _ahead(game).entity is not self.shape:
+            self.since = None
+            return False
+        now = pygame.time.get_ticks()
+        if self.since is None:
+            self.since = now
+        return now - self.since >= SLOW_TIME
+
+
 class Attack(Lesson):
     text = ("You attack by spinning, and your view spins with you. Walk into a shape and press Space. "
             "Corners hurt whatever they touch, so its corners hurt you too, even when nobody attacks.")
@@ -188,7 +210,7 @@ class End(Lesson):
     goal = "Press Enter to go back and create a world"
 
 
-LESSONS = (Welcome, Turn, Walk, Distance, Colors, Collect, Place, Levels, Attack, Danger, End)
+LESSONS = (Welcome, Turn, Walk, Distance, Colors, Collect, Place, Levels, SlowMotion, Attack, Danger, End)
 
 
 def _restore(game):
