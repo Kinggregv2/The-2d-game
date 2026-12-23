@@ -16,7 +16,8 @@ class Entity:
         self.sides = sides
         self.radius = radius
         self.angle = angle
-        self.hp = hp
+        self.hp = self.max_hp = hp
+        self.spin = 0.0  # radians left of a spin attack, 0 when not spinning
 
 
 class Game:
@@ -29,6 +30,7 @@ class Game:
         self.world = None
         self.inventory = None
         self.npcs = None
+        self.combat = None
         self.player = Entity("player", 0.5, 0.5, sides=3, radius=0.3)
         self.entities = [self.player]
         self.paused = False
