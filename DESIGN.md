@@ -121,3 +121,4 @@ game.npcs.spawn(x, y, sides=5, parts=[Part(4, 0.15, move=circle)])
 - `set()` returns False when nothing changed: the outer wall is permanent. Check it before adding a collected tile to the inventory.
 - `random_open_point(min_dist=0)` returns the centre of a random open tile that far from the start, or None. All open tiles are reachable from spawn at generation.
 - `sh build_linux.sh` (needs uv) makes `dist/1d-game-linux.tar.gz`, a single program that needs no Python. Rebuild after changing any part. Keep `dist/` out of git.
+- `build_packages.sh` builds the Fedora (.rpm), Debian (.deb) and Arch (.pkg.tar.zst) packages into `dist/`, set up in `nfpm.yaml`.
