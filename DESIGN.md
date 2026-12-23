@@ -1,0 +1,51 @@
+# 1d game: shared design
+
+## From the user
+- Player is a shape living in a 2D world and sees it as a 1D line.
+- Distance is shown only by darkness: darker = further.
+- All characters are regular polygons. Level = sides - 2 (triangle 1, square 2, ...).
+- Materials: stone gray, wood brown, water blue. Players and NPCs red.
+- No AI-made art of any kind. If art is needed, ask the user to make it. Plain colors drawn by code are fine.
+- Not JavaScript or HTML.
+
+## Working defaults (coordinator's picks, not the user's; easy to change)
+- Python 3 with pygame-ce. No other dependencies. Run with `python main.py`.
+- Tile world, 1 unit per tile. Water blocks movement.
+
+## Files and owners (edit only your own)
+| File | Thread |
+|---|---|
+| main.py, core.py, view.py, player.py, requirements.txt | 1D view and movement |
+| terrain.py | Terrain generation |
+| inventory.py | Inventory system |
+| npcs.py | NPCs and levels |
+
+## Interfaces
+- core: class `Game` with `.world`, `.inventory`, `.npcs`, `.entities` (list), `.player`. main.py builds it, calls each module's `setup(game)` in the order terrain, inventory, npcs, player, view, then runs the loop. Optional per-module hooks: `handle_event(game, event)`, `update(game, dt)` (dt in seconds), `draw(game, screen)`.
+- core: `Entity(kind, x, y, sides, radius, angle=0, hp=...)`, kind is 'player' or 'npc', with a unique `.id`
+- terrain: `game.world.generate(seed)`, `.get(x,y)` returns None|'stone'|'wood'|'water', `.set(x,y,material)`, `.is_solid(x,y)`, `.spawn_point()` returns (x,y)
+- inventory: `game.inventory.add(material,n)`, `.remove(material,n)` returns bool, `.count(material)`, `.selected`
+  - also `.select(material)`, `.collect()`, `.place()`; settings are constants at the top of inventory.py
+  - keys taken: F collect, R place, 1/2/3 select. Display sits at the bottom center of the screen (lowest 50px).
+  - assumes angle 0 = +x, y grows with sin(angle), tile (tx,ty) covers tx..tx+1
+- npcs: `game.npcs.spawn(x,y,sides)`, module functions `level_of(entity)`, `level_up(entity)`
+- view: `raycast(game,x,y,angle)` returns an object with dist, type ('material'|'entity'|None), material, entity, tile (x,y), prev (last empty tile before the hit)
+
+Stub a missing module for your own testing; do not write its file. Needed interface changes go in this file.
+
+## Added by 1D view and movement
+- `game.player` exists from the start (sides 3, radius 0.3, hp 10). Right after `terrain.setup`, main calls `game.world.generate(game.seed)` and moves the player to `spawn_point()`, so later `setup` calls can use the world. Do not generate again. `python main.py 123` fixes the seed.
+- Every module needs `setup(game)`. `update` gets dt of at most 0.05 and is skipped while `game.paused`. Set `game.running = False` to quit.
+- `draw`: view paints the whole background first, then the other modules draw on top. The window is resizable, so use `screen.get_size()`. The view is a 48px strip at mid-height: keep it clear.
+- Only pygame's display and font parts are started (no mixer).
+- Keys taken: WASD, arrow keys, Esc (releases the mouse). Left click captures the mouse for turning.
+- `view.raycast(game, x, y, angle, max_dist=16, entities=None)`: with no hit, type is None and dist is max_dist. An entity whose shape contains the start point is ignored.
+- Polygon corners sit at `radius` from the centre, first corner towards `angle`.
+- `view.COLORS`: stone, wood, water, entity as (r, g, b).
+
+## Added by terrain (Python)
+- `setup(game)` creates `game.world`. It generates itself on first use from `game.seed` (random if missing); calling `generate(seed)` is only needed for a chosen or new world.
+- World is `world.size` (160) tiles square. Spawn is an open area in the middle with wood, stone and water within 12 tiles.
+- `set()` returns False when nothing changed: the outer wall is permanent. Check it before adding a collected tile to the inventory.
+- `random_open_point(min_dist=0)` returns the centre of a random open tile that far from the start, or None. All open tiles are reachable from spawn at generation.
+- `sh build_linux.sh` (needs uv) makes `dist/1d-game-linux.tar.gz`, a single program that needs no Python. Rebuild after changing any part. Keep `dist/` out of git.
