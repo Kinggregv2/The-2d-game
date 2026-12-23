@@ -90,10 +90,9 @@ class Inventory:
         return player is not None and player.hp > 0
 
     def _look(self):
-        from view import raycast  # imported late: view is set up after inventory
+        from view import look_ahead  # imported late: view is set up after inventory
 
-        p = self.game.player
-        return raycast(self.game, p.x, p.y, p.angle)
+        return look_ahead(self.game)
 
 
 def _touches_tile(entity, tx, ty):

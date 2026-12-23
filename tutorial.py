@@ -9,7 +9,7 @@ import pygame
 
 from combat import heading
 from terrain import EMPTY, STONE, World
-from view import LINE_HEIGHT, raycast
+from view import LINE_HEIGHT, look_ahead
 
 ROOM_SIZE = 24    # tiles
 CLOSE = 1.5       # tiles; counts as having walked up to something
@@ -39,11 +39,6 @@ class Room(World):
             self._tiles[y * n + 1:y * n + n - 1] = bytes([EMPTY]) * (n - 2)
         self._start = (n // 2, n // 2)
         return seed
-
-
-def _ahead(game):
-    p = game.player
-    return raycast(game, p.x, p.y, p.angle)
 
 
 class Lesson:
@@ -100,7 +95,7 @@ class Distance(Lesson):
         self.seen_from = None
 
     def done(self, game):
-        here, dist = (game.player.x, game.player.y), _ahead(game).dist
+        here, dist = (game.player.x, game.player.y), look_ahead(game).dist
         if dist >= FAR and self.seen_from is None:
             self.seen_from = here
         return (self.seen_from is not None and dist < CLOSE
@@ -115,7 +110,7 @@ class Colors(Lesson):
         _restore(game)
 
     def done(self, game):
-        hit = _ahead(game)
+        hit = look_ahead(game)
         return hit.material == "water" and hit.dist < CLOSE
 
 
@@ -161,7 +156,7 @@ class Levels(Lesson):
     def done(self, game):
         if self.shape not in game.entities:  # killed
             self.start(game)
-        hit = _ahead(game)
+        hit = look_ahead(game)
         return hit.entity is self.shape and hit.dist < CLOSE
 
 

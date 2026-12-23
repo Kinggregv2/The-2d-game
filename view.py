@@ -8,6 +8,8 @@ VIEW_DISTANCE = 16.0  # tiles; fully black from here on
 FOV = math.radians(100)
 COLUMNS = 320  # rays per frame; the line is stretched to the window width
 LINE_HEIGHT = 48  # pixels; only so the line is visible on screen
+EYE_FORWARD = 0.1  # tiles from the player's centre; keep both eyes inside a triangle
+EYE_SIDE = 0.1     # tiles to the left and to the right of the middle
 COLORS = {
     "stone": (190, 190, 190),
     "wood": (165, 100, 45),
@@ -47,10 +49,24 @@ def _hit_polygon(ox, oy, dx, dy, e):
     return min(hits) if len(hits) == 2 else (math.inf, None)
 
 
-def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
+class Tiles(dict):
+    """Remembers tiles for one frame: rays side by side mostly cross the same ones."""
+
+    def __init__(self, world):
+        self.world = world
+
+    def __missing__(self, tile):
+        material = self[tile] = self.world.get(*tile)
+        return material
+
+
+def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None, tiles=None):
     """First thing along a ray. `entities` limits which entities are checked.
 
-    `edge` of the result is the direction (x, y) of the surface that was hit.
+    Rays cast right after each other can share `tiles`, to save time.
+
+    `edge` of the result is the direction (x, y) of the surface that was hit,
+    `start` is where the ray began.
     """
     dx, dy = math.cos(angle), math.sin(angle)
     tx, ty = math.floor(x), math.floor(y)
@@ -62,7 +78,8 @@ def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
     next_x = (x - tx if dx < 0 else tx + 1 - x) * delta_x if dx else math.inf
     next_y = (y - ty if dy < 0 else ty + 1 - y) * delta_y if dy else math.inf
 
-    get = game.world.get
+    if tiles is None:
+        tiles = Tiles(game.world)
     dist, material, edge = max_dist, None, None
     while True:
         t = min(next_x, next_y)
@@ -76,7 +93,7 @@ def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
         else:
             ty += step_y
             next_y += delta_y
-        material = get(tx, ty)
+        material = tiles[tx, ty]
         if material:
             dist = t
             edge = (0, 1) if crossed_x else (1, 0)
@@ -94,7 +111,7 @@ def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
     kind = "entity" if entity else "material" if material else None
     return SimpleNamespace(
         dist=dist, type=kind, material=material, entity=entity, tile=(tx, ty), prev=prev,
-        edge=edge,
+        edge=edge, start=(x, y),
     )
 
 
@@ -103,14 +120,38 @@ def setup(game):
     _line = pygame.Surface((COLUMNS, 1))  # truly one-dimensional
 
 
+def _eyes(p):
+    """Where the player's left and right eye are."""
+    cos, sin = math.cos(p.angle), math.sin(p.angle)
+    x, y = p.x + cos * EYE_FORWARD, p.y + sin * EYE_FORWARD
+    return ((x + sin * EYE_SIDE, y - cos * EYE_SIDE),
+            (x - sin * EYE_SIDE, y + cos * EYE_SIDE))
+
+
+def _see(game, eyes, angle, entities, tiles=None):
+    """Both eyes look the same way, and the nearer hit counts."""
+    left, right = eyes
+    hit = raycast(game, *left, angle, entities=entities, tiles=tiles)
+    # The right eye only matters where it sees something nearer.
+    other = raycast(game, *right, angle, hit.dist, entities, tiles)
+    return other if other.type else hit
+
+
+def look_ahead(game):
+    """What is in the middle of the view."""
+    p = game.player
+    return _see(game, _eyes(p), p.angle, [e for e in game.entities if e is not p])
+
+
 def look(game):
-    """What each ray of the view hits, left to right."""
+    """What each direction of the view hits, left to right."""
     p = game.player
     near = [
         e for e in game.entities
         if e is not p and math.hypot(e.x - p.x, e.y - p.y) < VIEW_DISTANCE + e.reach
     ]
-    return [raycast(game, p.x, p.y, p.angle + offset, entities=near) for offset in RAY_OFFSETS]
+    eyes, tiles = _eyes(p), Tiles(game.world)
+    return [_see(game, eyes, p.angle + offset, near, tiles) for offset in RAY_OFFSETS]
 
 
 def line_colors(hits):
