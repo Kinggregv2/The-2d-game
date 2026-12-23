@@ -4,6 +4,7 @@ import math
 import random
 from dataclasses import dataclass
 
+from combat import SPIN_TIME, start_spin, tile_blocked, touches_tile
 from core import Entity
 
 COUNT = 12                    # NPCs placed when the game starts
@@ -16,6 +17,11 @@ SPEED = 1.2                   # tiles per second
 TURN_SPEED = 2.5              # radians per second
 WALK_TIME = (1.5, 5)          # seconds, min and max
 REST_TIME = (0.5, 2.5)
+CHASE_SPEED = 2.2             # slower than the player, so running away works
+SPIN_DISTANCE = 1.0           # starts its spin this close to the player
+SPIN_REST = 1.2               # seconds between the end of a spin and the next
+GIVE_UP_DISTANCE = 12         # tiles
+GIVE_UP_TIME = 15             # seconds since the player last attacked it
 
 
 # ---- Levels: triangle = 1, square = 2, ... no upper limit ----
@@ -35,29 +41,14 @@ def level_up(entity):
 
 # ---- Collision ----
 
-def _blocked(world, tx, ty):
-    # The second check also keeps NPCs out of water.
-    return world.is_solid(tx, ty) or world.get(tx, ty) is not None
-
-
-def _touches_tile(world, x, y, r):
-    for ty in range(math.floor(y - r), math.floor(y + r) + 1):
-        for tx in range(math.floor(x - r), math.floor(x + r) + 1):
-            dx = x - max(tx, min(x, tx + 1))
-            dy = y - max(ty, min(y, ty + 1))
-            if dx * dx + dy * dy < r * r and _blocked(world, tx, ty):
-                return True
-    return False
-
-
 def _can_move(game, npc, x, y):
     world = game.world
-    if _touches_tile(world, x, y, npc.radius):
+    if touches_tile(world, x, y, npc.radius):
         # Only allowed when a block was placed on the NPC, so it can step out.
-        if not _touches_tile(world, npc.x, npc.y, npc.radius):
+        if not touches_tile(world, npc.x, npc.y, npc.radius):
             return False
-        buried = _blocked(world, math.floor(npc.x), math.floor(npc.y))
-        if not buried and _blocked(world, math.floor(x), math.floor(y)):
+        buried = tile_blocked(world, math.floor(npc.x), math.floor(npc.y))
+        if not buried and tile_blocked(world, math.floor(x), math.floor(y)):
             return False
     for other in game.entities:
         if other is npc:
@@ -71,11 +62,25 @@ def _can_move(game, npc, x, y):
 
 # ---- NPCs ----
 
+def _turn(npc, heading, dt):
+    """Turn towards a heading. Returns how far off it was, in radians."""
+    turn = math.remainder(heading - npc.angle, math.tau)
+    max_turn = TURN_SPEED * dt
+    npc.angle = (npc.angle + max(-max_turn, min(max_turn, turn))) % math.tau
+    return turn
+
+
 @dataclass
 class _Mind:
     walking: bool
     timer: float
     heading: float
+
+
+@dataclass
+class _Fight:
+    patience: float = GIVE_UP_TIME
+    rest: float = 0.0
 
 
 def _new_mind(walking):
@@ -99,6 +104,7 @@ class Npcs:
         self.game = game
         self.populated = False
         self._minds = {}  # entity id -> _Mind
+        self._fights = {}  # entity id -> _Fight, against the player
 
     def spawn(self, x, y, sides=None):
         """Add an NPC. Without sides given, they are rolled."""
@@ -126,7 +132,7 @@ class Npcs:
             y = math.floor(cy + math.sin(angle) * dist) + 0.5
             taken = any(math.hypot(e.x - x, e.y - y) < e.radius + RADIUS
                         for e in game.entities)
-            if taken or _touches_tile(game.world, x, y, RADIUS):
+            if taken or touches_tile(game.world, x, y, RADIUS):
                 continue
             self.spawn(x, y)
             placed += 1
@@ -137,8 +143,49 @@ class Npcs:
         npcs = [e for e in self.game.entities if e.kind == "npc"]
         self._minds = {e.id: self._minds.get(e.id) or _new_mind(False)
                        for e in npcs}
+        self._fights = {e.id: self._fights[e.id] for e in npcs
+                        if e.id in self._fights}
         for npc in npcs:
-            self._wander(npc, dt)
+            if npc.id in self._fights:
+                self._fight(npc, dt)
+            else:
+                self._wander(npc, dt)
+
+    def attacked(self, npc):
+        """The player's spin hit this NPC. Only a higher level fights back."""
+        if level_of(npc) > level_of(self.game.player):
+            fight = self._fights.setdefault(npc.id, _Fight())
+            fight.patience = GIVE_UP_TIME
+
+    def calm_down(self):
+        self._fights.clear()
+
+    def _fight(self, npc, dt):
+        """Chase the player, spin when close, rest, repeat."""
+        fight, player = self._fights[npc.id], self.game.player
+        dx, dy = player.x - npc.x, player.y - npc.y
+        dist = math.hypot(dx, dy)
+        fight.patience -= dt
+        if fight.patience <= 0 or dist > GIVE_UP_DISTANCE:
+            del self._fights[npc.id]
+            return
+        if fight.rest > 0:
+            fight.rest -= dt
+        elif dist < SPIN_DISTANCE and start_spin(npc):
+            fight.rest = SPIN_TIME + SPIN_REST
+        if not npc.spin:
+            _turn(npc, math.atan2(dy, dx), dt)
+            if fight.rest > 0:
+                return  # catching its breath
+        if dist == 0:
+            return
+        step = CHASE_SPEED * dt / dist
+        # Separate axes so it slides along walls.
+        world = self.game.world
+        if not touches_tile(world, npc.x + dx * step, npc.y, npc.radius):
+            npc.x += dx * step
+        if not touches_tile(world, npc.x, npc.y + dy * step, npc.radius):
+            npc.y += dy * step
 
     def _wander(self, npc, dt):
         """Walk, rest, pick a new direction, repeat."""
@@ -150,10 +197,7 @@ class Npcs:
         if not mind.walking:
             return
 
-        turn = math.remainder(mind.heading - npc.angle, math.tau)
-        max_turn = TURN_SPEED * dt
-        npc.angle = (npc.angle + max(-max_turn, min(max_turn, turn))) % math.tau
-        if abs(turn) > 0.5:
+        if abs(_turn(npc, mind.heading, dt)) > 0.5:
             return  # finish turning before walking
 
         x = npc.x + math.cos(npc.angle) * SPEED * dt
