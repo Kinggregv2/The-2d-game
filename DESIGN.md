@@ -36,6 +36,13 @@
 
 Stub a missing module for your own testing; do not write its file. Needed interface changes go in this file.
 
+## Added by spin attacks
+- Key taken: Space, one full spin. `combat.start_spin(entity)` starts one, `entity.spin` is the radians left (0 when not spinning).
+- "Edge" is read as a corner: a corner entering another shape takes `combat.DAMAGE` (1) from that shape's `hp`. Each corner hurts once per touch, so ramming does 1 damage and a full spin up to 3 or 4, whatever the level (`HIT_GAP`).
+- `game.combat.update` runs at the end of `player.update`. It also pushes overlapping shapes apart, so movement code does not check for other shapes.
+- At 0 hp an NPC is removed; the player returns to the spawn point with full health and the same inventory.
+- Settings are constants at the top of combat.py and npcs.py. How the player levels up is not decided.
+
 ## Added by 1D view and movement
 - `game.player` exists from the start (sides 3, radius 0.3, hp 10). Right after `terrain.setup`, main calls `game.world.generate(game.seed)` and moves the player to `spawn_point()`, so later `setup` calls can use the world. Do not generate again. `python main.py 123` fixes the seed.
 - Every module needs `setup(game)`. `update` gets dt of at most 0.05 and is skipped while `game.paused`. Set `game.running = False` to quit.
@@ -52,10 +59,3 @@ Stub a missing module for your own testing; do not write its file. Needed interf
 - `set()` returns False when nothing changed: the outer wall is permanent. Check it before adding a collected tile to the inventory.
 - `random_open_point(min_dist=0)` returns the centre of a random open tile that far from the start, or None. All open tiles are reachable from spawn at generation.
 - `sh build_linux.sh` (needs uv) makes `dist/1d-game-linux.tar.gz`, a single program that needs no Python. Rebuild after changing any part. Keep `dist/` out of git.
-
-## Added by spin attacks
-- Key taken: Space, one full spin. `combat.start_spin(entity)` starts one, `entity.spin` is the radians left (0 when not spinning).
-- "Edge" is read as a corner: a corner entering another shape takes `combat.DAMAGE` (1) from that shape's `hp`. Each corner hurts once per touch, so ramming does 1 damage and a full spin up to 3 or 4, whatever the level (`HIT_GAP`).
-- `game.combat.update` runs at the end of `player.update`. It also pushes overlapping shapes apart, so movement code does not check for other shapes.
-- At 0 hp an NPC is removed; the player returns to the spawn point with full health and the same inventory.
-- Settings are constants at the top of combat.py and npcs.py. How the player levels up is not decided.
