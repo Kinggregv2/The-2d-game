@@ -9,7 +9,7 @@ import math
 
 import pygame
 
-from view import COLORS, LINE_HEIGHT, RAY_OFFSETS, raycast
+from view import COLORS, LINE_HEIGHT, RAY_OFFSETS, Tiles, raycast
 
 BOUNCES = 4
 MAX_TRAVEL = 48.0  # tiles a ray can travel in total; fully black from here on
@@ -22,7 +22,7 @@ _picture = None
 _frame = 0
 
 
-def bounce(game, angle, hit):
+def bounce(game, angle, hit, tiles):
     """Follow a ray after its first hit. Yields (hit, distance travelled).
 
     It starts from the eye that saw the first hit."""
@@ -42,7 +42,7 @@ def bounce(game, angle, hit):
         along = 2 * (dx * ex + dy * ey) / (ex * ex + ey * ey)
         dx, dy = along * ex - dx, along * ey - dy
         others = [e for e in game.entities if e is not hit.entity]
-        hit = raycast(game, x, y, math.atan2(dy, dx), MAX_TRAVEL - travelled, others)
+        hit = raycast(game, x, y, math.atan2(dy, dx), MAX_TRAVEL - travelled, others, tiles)
         if hit.type:
             yield hit, travelled + hit.dist
 
@@ -70,9 +70,10 @@ def draw(game, screen):
 
 def _redraw(game):
     _picture.fill((0, 0, 0))
+    tiles, facing = Tiles(game.world), game.player.angle
     rays = zip(RAY_OFFSETS[::RAY_STEP], game.sight[::RAY_STEP])
     for column, (offset, first) in enumerate(rays):
-        for i, (hit, travelled) in enumerate(bounce(game, game.player.angle + offset, first)):
+        for i, (hit, travelled) in enumerate(bounce(game, facing + offset, first, tiles)):
             light = max(0.0, 1 - travelled / MAX_TRAVEL)
             r, g, b = COLORS[hit.material or "entity"]
             _picture.set_at((column, i), (int(r * light), int(g * light), int(b * light)))

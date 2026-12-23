@@ -74,7 +74,7 @@ game.npcs.spawn(x, y, sides=5, parts=[Part(4, 0.15, move=circle)])
 - `draw`: view paints the whole background first, then the other modules draw on top. The window is resizable, so use `screen.get_size()`. The view is a 48px strip at mid-height: keep it clear.
 - Only pygame's display and font parts are started (no mixer).
 - Keys taken: WASD, arrow keys, Esc (releases the mouse). Left click captures the mouse for turning.
-- `view.raycast(game, x, y, angle, max_dist=16, entities=None)`: with no hit, type is None and dist is max_dist. An entity whose shape contains the start point is ignored.
+- `view.raycast(game, x, y, angle, max_dist=16, entities=None, tiles=None)`: with no hit, type is None and dist is max_dist. Share one `view.Tiles(game.world)` between many rays of the same frame to save time. An entity whose shape contains the start point is ignored.
 - Polygon corners sit at `radius` from the centre, first corner towards `angle`.
 - The two eyes sit slightly in front of the player's centre, 0.2 tiles apart (`EYE_FORWARD`, `EYE_SIDE` in view.py). `game.sight` holds only the nearer hit per direction, and everything that asks what the player sees should use it. `view.look_ahead(game)` is the same for the middle of the view.
 - `raycast` results also have `start`, where the ray began: the eye that saw it. Do not measure `dist` from the player's centre.

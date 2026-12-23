@@ -49,8 +49,21 @@ def _hit_polygon(ox, oy, dx, dy, e):
     return min(hits) if len(hits) == 2 else (math.inf, None)
 
 
-def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
+class Tiles(dict):
+    """Remembers tiles for one frame: rays side by side mostly cross the same ones."""
+
+    def __init__(self, world):
+        self.world = world
+
+    def __missing__(self, tile):
+        material = self[tile] = self.world.get(*tile)
+        return material
+
+
+def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None, tiles=None):
     """First thing along a ray. `entities` limits which entities are checked.
+
+    Rays cast right after each other can share `tiles`, to save time.
 
     `edge` of the result is the direction (x, y) of the surface that was hit,
     `start` is where the ray began.
@@ -65,7 +78,8 @@ def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
     next_x = (x - tx if dx < 0 else tx + 1 - x) * delta_x if dx else math.inf
     next_y = (y - ty if dy < 0 else ty + 1 - y) * delta_y if dy else math.inf
 
-    get = game.world.get
+    if tiles is None:
+        tiles = Tiles(game.world)
     dist, material, edge = max_dist, None, None
     while True:
         t = min(next_x, next_y)
@@ -79,7 +93,7 @@ def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
         else:
             ty += step_y
             next_y += delta_y
-        material = get(tx, ty)
+        material = tiles[tx, ty]
         if material:
             dist = t
             edge = (0, 1) if crossed_x else (1, 0)
@@ -114,12 +128,12 @@ def _eyes(p):
             (x - sin * EYE_SIDE, y + cos * EYE_SIDE))
 
 
-def _see(game, eyes, angle, entities):
+def _see(game, eyes, angle, entities, tiles=None):
     """Both eyes look the same way, and the nearer hit counts."""
     left, right = eyes
-    hit = raycast(game, *left, angle, entities=entities)
+    hit = raycast(game, *left, angle, entities=entities, tiles=tiles)
     # The right eye only matters where it sees something nearer.
-    other = raycast(game, *right, angle, hit.dist, entities)
+    other = raycast(game, *right, angle, hit.dist, entities, tiles)
     return other if other.type else hit
 
 
@@ -136,8 +150,8 @@ def look(game):
         e for e in game.entities
         if e is not p and math.hypot(e.x - p.x, e.y - p.y) < VIEW_DISTANCE + e.reach
     ]
-    eyes = _eyes(p)
-    return [_see(game, eyes, p.angle + offset, near) for offset in RAY_OFFSETS]
+    eyes, tiles = _eyes(p), Tiles(game.world)
+    return [_see(game, eyes, p.angle + offset, near, tiles) for offset in RAY_OFFSETS]
 
 
 def line_colors(hits):
