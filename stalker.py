@@ -3,6 +3,7 @@ import math
 import random
 from collections import deque
 
+from combat import touches_tile
 from core import Entity
 
 ENABLED = True
@@ -118,7 +119,7 @@ class Extra:
         step = min(SPEED * dt, dist)
         if not step:
             return
-        nx, ny = body.x + dx / dist * step, body.y + dy / dist * step
+        nx, ny = self._clear_step(dx / dist * step, dy / dist * step, step, steps <= 1)
         for other in self.game.entities:
             if other is body or other is player:
                 continue
@@ -128,3 +129,16 @@ class Extra:
                 return  # an NPC is in the way
         body.x, body.y = nx, ny
         body.angle = math.atan2(player.y - ny, player.x - nx)  # corner first
+
+    def _clear_step(self, dx, dy, step, slide):
+        """Where a step ends without cutting into a block: straight on, or back
+        towards the middle of its own tile. Next to the player it may slide."""
+        body, world = self.body, self.game.world
+        cx = math.floor(body.x) + 0.5 - body.x
+        cy = math.floor(body.y) + 0.5 - body.y
+        back = min(1.0, step / (math.hypot(cx, cy) or 1.0))
+        for mx, my in ((dx, dy), (dx, 0), (0, dy)) if slide else ((dx, dy),):
+            if math.hypot(mx, my) > step / 4 and not touches_tile(
+                    world, body.x + mx, body.y + my, body.radius):
+                return body.x + mx, body.y + my
+        return body.x + cx * back, body.y + cy * back
