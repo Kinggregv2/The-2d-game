@@ -71,7 +71,7 @@ game.npcs.spawn(x, y, sides=5, parts=[Part(4, 0.15, move=circle)])
 - `game.player` exists from the start (sides 3, radius 0.3, hp 10). Right after `terrain.setup`, main calls `game.world.generate(game.seed)` and moves the player to `spawn_point()`, so later `setup` calls can use the world. Do not generate again. `python main.py 123` fixes the seed.
 - Every module needs `setup(game)`. `update` gets dt of at most 0.05 and is skipped while `game.paused`. Set `game.running = False` to quit.
 - `draw`: view paints the whole background first, then the other modules draw on top. The window is resizable, so use `screen.get_size()`. The view is a 48px strip at mid-height: keep it clear.
-- Only pygame's display and font parts are started (no mixer).
+- Only pygame's display and font parts are started. Blind mode also starts the mixer.
 - Keys taken: WASD, arrow keys, Esc (releases the mouse). Left click captures the mouse for turning.
 - `view.raycast(game, x, y, angle, max_dist=16, entities=None)`: with no hit, type is None and dist is max_dist. An entity whose shape contains the start point is ignored.
 - Polygon corners sit at `radius` from the centre, first corner towards `angle`.
@@ -83,6 +83,12 @@ game.npcs.spawn(x, y, sides=5, parts=[Part(4, 0.15, move=circle)])
 - `minimap.py`: top right corner, only in baby mode. North stays up. The player is white, NPCs are red. It draws only `game.sight`, the ray hits of the 1D view this frame.
 - `extreme.py`: up to 4 rows of 48px right under the 1D line, one per bounce, only in extreme mode. Keep that area clear too. Bounced rays fade to black at 48 tiles travelled; the 1D line keeps its 16. Bounced rays can show the player.
 - `raycast` results also have `edge`, the direction (x, y) of the surface that was hit.
+
+## Added by blind mode
+- `blind.py`: a toggle on the create world screen, `game.blind_mode`. It covers the view in black and plays `game.sight` as sound twice a second, left to right and from the left ear to the right. Nearer = higher; nothing in sight = silence.
+- It replaces extreme mode (turning one on turns the other off). The minimap still shows if baby mode is on.
+- Anything drawn before `blind` in `DRAW_ORDER` is hidden. Put new pictures of the world there, and text or menus after it.
+- Settings are constants at the top of the file. Tones are made in code; there are no sound files.
 
 ## Added by the extras
 - `stalker.py`, `fog.py`, `dizziness.py`, `mimic.py`: optional surprises. To remove one, delete its file or set `ENABLED = False` in it. Nothing else changes. Settings are constants at the top of each file.

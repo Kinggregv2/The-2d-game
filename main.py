@@ -4,6 +4,7 @@ import sys
 
 import pygame
 
+import blind
 import extras
 import extreme
 import inventory
@@ -22,10 +23,11 @@ FPS_UNFOCUSED = 20
 MAX_DT = 0.05  # seconds; keeps movement stable after a slow frame
 
 # The tutorial reads Esc before player lets go of the mouse.
-MODULES = (terrain, inventory, npcs, tutorial, player, view, extreme, minimap)
+MODULES = (terrain, inventory, npcs, tutorial, player, view, extreme, blind, minimap)
 # The view paints the background, so it draws before everything else.
 # The extras come second, because fog changes what the view shows.
-DRAW_ORDER = (view, extras, extreme, terrain, inventory, npcs, player, minimap, tutorial)
+# Blind mode hides all of that, so it comes right after.
+DRAW_ORDER = (view, extras, extreme, blind, terrain, inventory, npcs, player, minimap, tutorial)
 
 
 def call(modules, hook, *args):
@@ -35,8 +37,9 @@ def call(modules, hook, *args):
             fn(*args)
 
 
-def new_game(seed=None, baby_mode=False, extreme_mode=False, with_extras=True):
-    game = Game(seed, baby_mode, extreme_mode)
+def new_game(seed=None, baby_mode=False, extreme_mode=False, with_extras=True,
+             blind_mode=False):
+    game = Game(seed, baby_mode, extreme_mode, blind_mode)
     for module in MODULES:
         module.setup(game)
         if module is terrain:
@@ -84,7 +87,8 @@ def create_world(clock, seed=None):
         pygame.key.set_repeat()
     if world_menu.tutorial:
         return new_tutorial()
-    return new_game(world_menu.seed, world_menu.baby_mode, world_menu.extreme_mode)
+    return new_game(world_menu.seed, world_menu.baby_mode, world_menu.extreme_mode,
+                    blind_mode=world_menu.blind_mode)
 
 
 def main():

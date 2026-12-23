@@ -2,10 +2,11 @@
 import pygame
 
 MAX_SEED = 24  # characters
-ROWS = ("seed", "baby", "extreme", "create", "tutorial")
+ROWS = ("seed", "baby", "extreme", "blind", "create", "tutorial")
 TOGGLES = {  # row: (attribute, label)
     "baby": ("baby_mode", "Baby mode (minimap)"),
     "extreme": ("extreme_mode", "Extreme mode (bouncing rays)"),
+    "blind": ("blind_mode", "Blind mode (sound only)"),
 }
 WHITE, DIM, BOX = (255, 255, 255), (150, 150, 150), (17, 17, 17)
 BORDER = (68, 68, 68)
@@ -16,12 +17,13 @@ ROW_GAP = 14
 
 class WorldMenu:
     """Handle events and draw until `done`, then read `tutorial`, `seed`,
-    `baby_mode` and `extreme_mode`."""
+    `baby_mode`, `extreme_mode` and `blind_mode`."""
 
     def __init__(self, seed=None):
         self.seed_text = "" if seed is None else str(seed)
         self.baby_mode = False
         self.extreme_mode = False
+        self.blind_mode = False
         self.tutorial = False
         self.row = 0
         self.done = False
@@ -70,6 +72,11 @@ class WorldMenu:
         if row in TOGGLES:
             attribute = TOGGLES[row][0]
             setattr(self, attribute, not getattr(self, attribute))
+            # Extreme mode is a picture, so it cannot be on together with blind mode.
+            if row == "blind":
+                self.extreme_mode = False
+            elif row == "extreme":
+                self.blind_mode = False
         elif row == "create":
             self.done = True
         elif row == "tutorial":
