@@ -34,11 +34,17 @@ class Shape:
     radius: float
     angle: float
 
+    @property
+    def first_corner(self):
+        """Direction of the first corner."""
+        return self.angle
+
 
 class Entity:
     """A regular polygon, the body, and optional parts that move along with it.
 
-    Corners sit at `radius`, the first one towards `angle`.
+    Corners sit at `radius`, the first one towards `first_corner`. The player
+    faces `angle` with a flat side, everyone else with a corner.
     """
 
     def __init__(self, kind, x, y, sides, radius, angle=0.0, hp=10, parts=()):
@@ -54,6 +60,11 @@ class Entity:
         self.parts = tuple(parts)
         self.age = 0.0   # seconds; drives the parts, never slowed down
         self._placed = self._placed_at = None
+
+    @property
+    def first_corner(self):
+        """Direction of the first corner."""
+        return self.angle + math.pi / self.sides if self.kind == "player" else self.angle
 
     def shapes(self):
         """Every polygon of this entity in the world, the body first."""

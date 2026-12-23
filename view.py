@@ -8,8 +8,7 @@ VIEW_DISTANCE = 16.0  # tiles; fully black from here on
 FOV = math.radians(100)
 COLUMNS = 320  # rays per frame; the line is stretched to the window width
 LINE_HEIGHT = 48  # pixels; only so the line is visible on screen
-EYE_FORWARD = 0.1  # tiles from the player's centre; keep both eyes inside a triangle
-EYE_SIDE = 0.1     # tiles to the left and to the right of the middle
+EYE_INSET = 0.98  # eyes sit this far out to their corners, so never inside a wall
 COLORS = {
     "stone": (190, 190, 190),
     "wood": (165, 100, 45),
@@ -33,7 +32,7 @@ def _hit_polygon(ox, oy, dx, dy, e):
     hits = []
     corners = []
     for i in range(e.sides):
-        a = e.angle + i * 2 * math.pi / e.sides
+        a = e.first_corner + i * 2 * math.pi / e.sides
         corners.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
     ax, ay = corners[-1]
     side_a = ax * dy - ay * dx
@@ -121,11 +120,10 @@ def setup(game):
 
 
 def _eyes(p):
-    """Where the player's left and right eye are."""
-    cos, sin = math.cos(p.angle), math.sin(p.angle)
-    x, y = p.x + cos * EYE_FORWARD, p.y + sin * EYE_FORWARD
-    return ((x + sin * EYE_SIDE, y - cos * EYE_SIDE),
-            (x - sin * EYE_SIDE, y + cos * EYE_SIDE))
+    """The player's left and right eye: the two corners of the front side."""
+    r, half_side = p.radius * EYE_INSET, math.pi / p.sides
+    return tuple((p.x + math.cos(a) * r, p.y + math.sin(a) * r)
+                 for a in (p.angle - half_side, p.angle + half_side))
 
 
 def _see(game, eyes, angle, entities, tiles=None):

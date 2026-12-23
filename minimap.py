@@ -25,7 +25,7 @@ def _draw_entity(screen, color, x, y, entity, tile):
         cy = y + (shape.y - entity.y) * scale
         corners = []
         for i in range(shape.sides):
-            a = shape.angle + i * math.tau / shape.sides
+            a = shape.first_corner + i * math.tau / shape.sides
             corners.append((cx + math.cos(a) * shape.radius * scale,
                             cy + math.sin(a) * shape.radius * scale))
         pygame.draw.polygon(screen, color, corners)
