@@ -2,7 +2,7 @@
 import pygame
 
 MAX_SEED = 24  # characters
-ROWS = ("seed", "baby", "create")
+ROWS = ("seed", "baby", "create", "tutorial")
 WHITE, DIM, BOX = (255, 255, 255), (150, 150, 150), (17, 17, 17)
 BORDER = (68, 68, 68)
 ROW_SIZE = (360, 40)
@@ -10,11 +10,12 @@ ROW_GAP = 14
 
 
 class WorldMenu:
-    """Handle events and draw until `done`, then read `seed` and `baby_mode`."""
+    """Handle events and draw until `done`, then read `tutorial`, `seed` and `baby_mode`."""
 
     def __init__(self, seed=None):
         self.seed_text = "" if seed is None else str(seed)
         self.baby_mode = False
+        self.tutorial = False
         self.row = 0
         self.done = False
         self.font = pygame.font.Font(None, 26)
@@ -41,10 +42,10 @@ class WorldMenu:
     def _key(self, event):
         row = ROWS[self.row]
         if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-            if row == "baby":
-                self._activate()
-            else:
+            if row == "seed":
                 self.done = True
+            else:
+                self._activate()
         elif event.key in (pygame.K_DOWN, pygame.K_TAB):
             self.row = (self.row + 1) % len(ROWS)
         elif event.key == pygame.K_UP:
@@ -62,6 +63,8 @@ class WorldMenu:
             self.baby_mode = not self.baby_mode
         elif ROWS[self.row] == "create":
             self.done = True
+        elif ROWS[self.row] == "tutorial":
+            self.tutorial = self.done = True
 
     def _rects(self, size):
         w, h = ROW_SIZE
@@ -81,6 +84,7 @@ class WorldMenu:
             ("Seed", seed or "random", WHITE if self.seed_text else DIM),
             ("Baby mode (minimap)", "on" if self.baby_mode else "off", WHITE),
             ("Create", "", WHITE),
+            ("Tutorial", "", WHITE),
         )
         for i, (rect, (label, value, color)) in enumerate(zip(rects, texts)):
             pygame.draw.rect(screen, BOX, rect)

@@ -51,6 +51,12 @@ Stub a missing module for your own testing; do not write its file. Needed interf
 - `new_game(seed, baby_mode)` in main.py makes a game without the screen, for testing. `game.baby_mode` holds the choice; a seed may be a number or a word.
 - `minimap.py`: top right corner, only in baby mode. North stays up. The player is white, NPCs are red. It draws only `game.sight`, the ray hits of the 1D view this frame.
 
+## Added by the tutorial
+- `tutorial.py`: opened with "Tutorial" on the create world screen. A small closed room and a list of lessons (`LESSONS`), each with a text, a goal and a check. Add a lesson by writing a `Lesson` class and putting it in the list.
+- `game.tutorial` is None in a normal game, and then nothing of it runs or shows.
+- Set `game.back_to_menu = True` with `game.running = False` to return to the create world screen.
+- Keys taken in the tutorial only: Enter (next lesson), Esc (leave, once the mouse is free).
+
 ## Added by terrain (Python)
 - `setup(game)` creates `game.world`. It generates itself on first use from `game.seed` (random if missing); calling `generate(seed)` is only needed for a chosen or new world.
 - World is `world.size` (160) tiles square. Spawn is an open area in the middle with wood, stone and water within 12 tiles.
