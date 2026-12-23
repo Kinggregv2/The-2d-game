@@ -5,6 +5,7 @@
 - Distance is shown only by darkness: darker = further.
 - A lime crosshair (a vertical line) marks the middle of the view.
 - The player has two eyes. In each direction the nearer of the two distances counts (5 and 5.2 gives 5).
+- The eyes are the two corners of one side, the front side. The player faces straight out of that side, and that is the direction for mining and so on.
 - Attacks are done by spinning, and the view spins with the player. Other attacks come later.
 - Touching an edge of another shape always does the same damage, however blunt it is and whether or not it was an attack.
 - An NPC of a higher level than the player fights back when attacked.
@@ -76,8 +77,8 @@ game.npcs.spawn(x, y, sides=5, parts=[Part(4, 0.15, move=circle)])
 - Only pygame's display, font and mixer parts are started. The mixer is opened by `audio.start()`.
 - Keys taken: WASD, arrow keys, Esc (releases the mouse). Left click captures the mouse for turning.
 - `view.raycast(game, x, y, angle, max_dist=16, entities=None, tiles=None)`: with no hit, type is None and dist is max_dist. Share one `view.Tiles(game.world)` between many rays of the same frame to save time. An entity whose shape contains the start point is ignored.
-- Polygon corners sit at `radius` from the centre, first corner towards `angle`.
-- The two eyes sit slightly in front of the player's centre, 0.2 tiles apart (`EYE_FORWARD`, `EYE_SIDE` in view.py). `game.sight` holds only the nearer hit per direction, and everything that asks what the player sees should use it. `view.look_ahead(game)` is the same for the middle of the view.
+- Polygon corners sit at `radius` from the centre, first corner towards `entity.first_corner`. The player has a flat side towards `angle`, NPCs and the stalker a corner. Use `combat.corners(shape)` rather than computing them from `angle`.
+- The eyes move closer together as the player gains sides, because the front side gets shorter. `game.sight` holds only the nearer hit per direction, and everything that asks what the player sees should use it. `view.look_ahead(game)` is the same for the middle of the view.
 - `raycast` results also have `start`, where the ray began: the eye that saw it. Do not measure `dist` from the player's centre.
 - `view.COLORS`: stone, wood, water, entity as (r, g, b).
 

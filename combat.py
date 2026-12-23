@@ -44,8 +44,8 @@ def touches_tile(world, x, y, r):
 def corners(e):
     step = math.tau / e.sides
     return [
-        (e.x + math.cos(e.angle + i * step) * e.radius,
-         e.y + math.sin(e.angle + i * step) * e.radius)
+        (e.x + math.cos(e.first_corner + i * step) * e.radius,
+         e.y + math.sin(e.first_corner + i * step) * e.radius)
         for i in range(e.sides)
     ]
 
@@ -53,8 +53,9 @@ def corners(e):
 def _normals(e):
     """Outward directions of the sides."""
     step = math.tau / e.sides
+    first = e.first_corner + step / 2
     return [
-        (math.cos(e.angle + (i + 0.5) * step), math.sin(e.angle + (i + 0.5) * step))
+        (math.cos(first + i * step), math.sin(first + i * step))
         for i in range(e.sides)
     ]
 
