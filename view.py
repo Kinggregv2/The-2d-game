@@ -22,7 +22,7 @@ _line = None
 
 
 def _hit_polygon(ox, oy, dx, dy, e):
-    """Distance along the ray to an entity's outline, and that side's direction.
+    """Distance along the ray to a shape's outline, and that side's direction.
 
     The distance is infinity for a miss."""
     cx, cy, r = e.x - ox, e.y - oy, e.radius
@@ -84,9 +84,10 @@ def raycast(game, x, y, angle, max_dist=VIEW_DISTANCE, entities=None):
 
     entity = None
     for e in game.entities if entities is None else entities:
-        d, side = _hit_polygon(x, y, dx, dy, e)
-        if d < dist:
-            dist, entity, edge = d, e, side
+        for shape in e.shapes():
+            d, side = _hit_polygon(x, y, dx, dy, shape)
+            if d < dist:
+                dist, entity, edge = d, e, side
     if entity:
         material = None
         tx, ty = prev = (math.floor(x + dx * dist), math.floor(y + dy * dist))
@@ -107,7 +108,7 @@ def look(game):
     p = game.player
     near = [
         e for e in game.entities
-        if e is not p and math.hypot(e.x - p.x, e.y - p.y) < VIEW_DISTANCE + e.radius
+        if e is not p and math.hypot(e.x - p.x, e.y - p.y) < VIEW_DISTANCE + e.reach
     ]
     return [raycast(game, p.x, p.y, p.angle + offset, entities=near) for offset in RAY_OFFSETS]
 

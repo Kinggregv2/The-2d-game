@@ -6,6 +6,8 @@
 - Attacks are done by spinning, and the view spins with the player. Other attacks come later.
 - Touching an edge of another shape always does the same damage, however blunt it is and whether or not it was an attack.
 - An NPC of a higher level than the player fights back when attacked.
+- While right click is held, all creatures including the player are really slow, so shapes are easier to recognize. Parts that move relative to their own creature keep their speed.
+- The user will add more complex creatures, made of several shapes. Do not invent them.
 - All characters are regular polygons. Level = sides - 2 (triangle 1, square 2, ...).
 - Materials: stone gray, wood brown, water blue. Players and NPCs red.
 - No AI-made art of any kind. If art is needed, ask the user to make it. Plain colors drawn by code are fine.
@@ -46,6 +48,24 @@ Stub a missing module for your own testing; do not write its file. Needed interf
 - `game.combat.update` runs at the end of `player.update`. It also pushes overlapping shapes apart, so movement code does not check for other shapes.
 - At 0 hp an NPC is removed; the player returns to the spawn point with full health and the same inventory.
 - Settings are constants at the top of combat.py and npcs.py. How the player levels up is not decided.
+
+## Added by slow motion and creatures with parts
+- Holding right click sets `game.pace` to `player.SLOW_PACE` (0.15), otherwise it is 1. Anything that makes a creature move, turn, spin or wait must use `dt * game.pace`. Looking around with the mouse or arrows is not slowed.
+- `entity.age` runs at full speed and drives moving parts.
+- An entity has a body (its own `sides` and `radius`, which set its level) and optional `parts`. `entity.shapes()` gives every polygon in the world right now, body first. `entity.reach` is the distance that holds them all. Any part can hurt and be hurt; health is shared. Only the body collides with blocks.
+- To add a creature with a square circling a pentagon body:
+
+```python
+import math
+from core import Part
+
+def circle(t):  # t in seconds; returns x, y, angle relative to the body
+    return math.cos(t) * 0.6, math.sin(t) * 0.6, t
+
+game.npcs.spawn(x, y, sides=5, parts=[Part(4, 0.15, move=circle)])
+```
+
+  A part that does not move needs no function: `Part(3, 0.2, x=0.4)`.
 
 ## Added by 1D view and movement
 - `game.player` exists from the start (sides 3, radius 0.3, hp 10). Right after `terrain.setup`, main calls `game.world.generate(game.seed)` and moves the player to `spawn_point()`, so later `setup` calls can use the world. Do not generate again. `python main.py 123` fixes the seed.
