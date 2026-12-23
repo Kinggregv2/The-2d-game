@@ -8,7 +8,8 @@ from core import Entity
 
 COUNT = 12                    # NPCs placed when the game starts
 SPAWN_DISTANCE = (5, 25)      # tiles from the player, min and max
-LEVEL_WEIGHTS = (5, 3, 2, 1)  # relative chance of level 1, 2, 3, 4
+EXTRA_SIDE_CHANCE = 1 / 3     # triangle 2/3, square 2/9, pentagon 2/27, ...
+MAX_SPAWN_SIDES = 12
 RADIUS = 0.35
 HP = 10
 SPEED = 1.2                   # tiles per second
@@ -85,13 +86,24 @@ def _new_mind(walking):
     )
 
 
+def roll_sides():
+    """Start with a triangle and keep adding a side while the roll succeeds."""
+    sides = 3
+    while sides < MAX_SPAWN_SIDES and random.random() < EXTRA_SIDE_CHANCE:
+        sides += 1
+    return sides
+
+
 class Npcs:
     def __init__(self, game):
         self.game = game
         self.populated = False
         self._minds = {}  # entity id -> _Mind
 
-    def spawn(self, x, y, sides=3):
+    def spawn(self, x, y, sides=None):
+        """Add an NPC. Without sides given, they are rolled."""
+        if sides is None:
+            sides = roll_sides()
         npc = Entity("npc", x, y, max(3, int(sides)), RADIUS,
                      angle=random.uniform(0, math.tau), hp=HP)
         self.game.entities.append(npc)
@@ -116,9 +128,7 @@ class Npcs:
                         for e in game.entities)
             if taken or _touches_tile(game.world, x, y, RADIUS):
                 continue
-            levels = range(1, len(LEVEL_WEIGHTS) + 1)
-            level = random.choices(levels, LEVEL_WEIGHTS)[0]
-            self.spawn(x, y, level + 2)
+            self.spawn(x, y)
             placed += 1
         return placed
 
