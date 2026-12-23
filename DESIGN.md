@@ -10,6 +10,7 @@
 - The main difficulty is getting all necessary game information from the 1D view. Do not add anything on screen that gives away the surroundings.
 - Creating a world asks for baby mode, on or off. It only decides whether there is a minimap in the corner; it must not change anything else.
 - The minimap shows only what the player can see at that moment: nothing through walls, nothing behind the player.
+- Extreme mode is a second toggle at world creation. It shows something closer to a 2D image: each ray from the eye bounces 4 times and every bounce point is drawn, scanned from one end of the view to the other, darker the further the ray has travelled (not the distance from the player). It is not meant to be easy to read.
 
 ## Working defaults (coordinator's picks, not the user's; easy to change)
 - Python 3 with pygame-ce. No other dependencies. Run with `python main.py`.
@@ -47,9 +48,11 @@ Stub a missing module for your own testing; do not write its file. Needed interf
 - `view.COLORS`: stone, wood, water, entity as (r, g, b).
 
 ## Added by world creation and baby mode
-- `menu.py`: the world creation screen (seed and baby mode, off by default). The game is built only after "Create". `python main.py 123` fills in the seed.
-- `new_game(seed, baby_mode)` in main.py makes a game without the screen, for testing. `game.baby_mode` holds the choice; a seed may be a number or a word.
+- `menu.py`: the world creation screen (seed, plus toggles for baby mode and extreme mode, both off by default). The game is built only after "Create". `python main.py 123` fills in the seed.
+- `new_game(seed, baby_mode, extreme_mode)` in main.py makes a game without the screen, for testing. `game.baby_mode` and `game.extreme_mode` hold the choices; a seed may be a number or a word.
 - `minimap.py`: top right corner, only in baby mode. North stays up. The player is white, NPCs are red. It draws only `game.sight`, the ray hits of the 1D view this frame.
+- `extreme.py`: up to 4 rows of 48px right under the 1D line, one per bounce, only in extreme mode. Keep that area clear too. Bounced rays fade to black at 48 tiles travelled; the 1D line keeps its 16. Bounced rays can show the player.
+- `raycast` results also have `edge`, the direction (x, y) of the surface that was hit.
 
 ## Added by the tutorial
 - `tutorial.py`: opened with "Tutorial" on the create world screen. A small closed room and a list of lessons (`LESSONS`), each with a text, a goal and a check. Add a lesson by writing a `Lesson` class and putting it in the list.

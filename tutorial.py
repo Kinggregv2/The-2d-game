@@ -8,7 +8,7 @@ import math
 import pygame
 
 from terrain import EMPTY, STONE, World
-from view import raycast
+from view import LINE_HEIGHT, raycast
 
 ROOM_SIZE = 24    # tiles
 CLOSE = 1.5       # tiles; counts as having walked up to something
@@ -220,20 +220,31 @@ class Tutorial:
             self.done_for = 0
 
     def draw(self, screen):
+        # Smaller text in a small window, so it stays above the line.
+        if not self._draw_text(screen, self.font):
+            self._draw_text(screen, self.small_font)
+
+    def _draw_text(self, screen, font):
+        """Returns False, drawing nothing, if large text would cover the line."""
         width = min(MAX_TEXT_WIDTH, screen.get_width() - 40)
         done = self.done_for is not None
         help_text = f"{self.index + 1}/{len(LESSONS)}    Enter: next    Esc: leave"
-        y = 20
-        for font, text, color in (
+        images = []
+        y = 12
+        for part_font, text, color in (
             (self.small_font, help_text, DIM),
-            (self.font, self.lesson.text, WHITE),
-            (self.font, "Done" if done else self.lesson.goal, GREEN),
+            (font, self.lesson.text, WHITE),
+            (font, "Done" if done else self.lesson.goal, GREEN),
         ):
-            for line in _wrap(font, text, width):
-                image = font.render(line, True, color)
-                screen.blit(image, image.get_rect(midtop=(screen.get_width() // 2, y)))
-                y += font.get_linesize()
-            y += 12
+            for line in _wrap(part_font, text, width):
+                image = part_font.render(line, True, color)
+                images.append((image, image.get_rect(midtop=(screen.get_width() // 2, y))))
+                y += part_font.get_linesize()
+            y += 8
+        if font is self.font and y > (screen.get_height() - LINE_HEIGHT) // 2:
+            return False
+        screen.blits(images)
+        return True
 
 
 def _wrap(font, text, width):

@@ -4,6 +4,7 @@ import sys
 
 import pygame
 
+import extreme
 import inventory
 import menu
 import minimap
@@ -20,9 +21,9 @@ FPS_UNFOCUSED = 20
 MAX_DT = 0.05  # seconds; keeps movement stable after a slow frame
 
 # The tutorial reads Esc before player lets go of the mouse.
-MODULES = (terrain, inventory, npcs, tutorial, player, view, minimap)
+MODULES = (terrain, inventory, npcs, tutorial, player, view, extreme, minimap)
 # The view paints the background, so it draws before everything else.
-DRAW_ORDER = (view, terrain, inventory, npcs, player, minimap, tutorial)
+DRAW_ORDER = (view, extreme, terrain, inventory, npcs, player, minimap, tutorial)
 
 
 def call(modules, hook, *args):
@@ -32,8 +33,8 @@ def call(modules, hook, *args):
             fn(*args)
 
 
-def new_game(seed=None, baby_mode=False):
-    game = Game(seed, baby_mode)
+def new_game(seed=None, baby_mode=False, extreme_mode=False):
+    game = Game(seed, baby_mode, extreme_mode)
     for module in MODULES:
         module.setup(game)
         if module is terrain:
@@ -79,7 +80,7 @@ def create_world(clock, seed=None):
         pygame.key.set_repeat()
     if world_menu.tutorial:
         return new_tutorial()
-    return new_game(world_menu.seed, world_menu.baby_mode)
+    return new_game(world_menu.seed, world_menu.baby_mode, world_menu.extreme_mode)
 
 
 def main():
