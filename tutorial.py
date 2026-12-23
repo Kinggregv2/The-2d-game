@@ -7,6 +7,7 @@ import math
 
 import pygame
 
+from combat import heading
 from terrain import EMPTY, STONE, World
 from view import LINE_HEIGHT, raycast
 
@@ -67,11 +68,12 @@ class Turn(Lesson):
     goal = "Turn all the way around"
 
     def start(self, game):
-        self.last, self.turned = game.player.angle, 0
+        self.last, self.turned = heading(game.player), 0
 
     def done(self, game):
-        self.turned += abs(game.player.angle - self.last)
-        self.last = game.player.angle
+        now = heading(game.player)  # a spin attack does not count
+        self.turned += abs(now - self.last)
+        self.last = now
         return self.turned >= math.tau
 
 
@@ -156,8 +158,34 @@ class Levels(Lesson):
         self.shape = _spawn(game, SHAPE_SIDES)
 
     def done(self, game):
+        if self.shape not in game.entities:  # killed
+            self.start(game)
         hit = _ahead(game)
         return hit.entity is self.shape and hit.dist < CLOSE
+
+
+class Attack(Lesson):
+    text = ("You attack by spinning, and your view spins with you. Walk into a shape and press Space. "
+            "Corners hurt whatever they touch, so its corners hurt you too, even when nobody attacks.")
+    goal = "Find the red triangle and hit it with a spin"
+
+    def start(self, game):
+        self.shape = _spawn(game, 3)
+        self.last_hp, self.was_spinning = self.shape.hp, False
+
+    def done(self, game):
+        spinning = game.player.spin > 0
+        hit = self.shape.hp < self.last_hp and (spinning or self.was_spinning)
+        self.last_hp, self.was_spinning = self.shape.hp, spinning
+        if not hit and self.shape not in game.entities:  # killed by bumping into it
+            self.start(game)
+        return hit
+
+
+class Danger(Lesson):
+    text = ("Attack a shape with a higher level than yours and it fights back. You are faster, so you can run away. "
+            "At 0 health you go back to where you started, but you keep your blocks.")
+    goal = "Press Enter to continue"
 
 
 class End(Lesson):
@@ -165,7 +193,7 @@ class End(Lesson):
     goal = "Press Enter to go back and create a world"
 
 
-LESSONS = (Welcome, Turn, Walk, Distance, Colors, Collect, Place, Levels, End)
+LESSONS = (Welcome, Turn, Walk, Distance, Colors, Collect, Place, Levels, Attack, Danger, End)
 
 
 def _restore(game):
