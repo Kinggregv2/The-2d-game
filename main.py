@@ -4,6 +4,7 @@ import sys
 
 import pygame
 
+import extras
 import extreme
 import inventory
 import menu
@@ -21,7 +22,8 @@ MAX_DT = 0.05  # seconds; keeps movement stable after a slow frame
 
 MODULES = (terrain, inventory, npcs, player, view, extreme, minimap)
 # The view paints the background, so it draws before everything else.
-DRAW_ORDER = (view, extreme, terrain, inventory, npcs, player, minimap)
+# The extras come second, because fog changes what the view shows.
+DRAW_ORDER = (view, extras, extreme, terrain, inventory, npcs, player, minimap)
 
 
 def call(modules, hook, *args):
@@ -31,13 +33,15 @@ def call(modules, hook, *args):
             fn(*args)
 
 
-def new_game(seed=None, baby_mode=False, extreme_mode=False):
+def new_game(seed=None, baby_mode=False, extreme_mode=False, with_extras=True):
     game = Game(seed, baby_mode, extreme_mode)
     for module in MODULES:
         module.setup(game)
         if module is terrain:
             game.world.generate(game.seed)
             game.player.x, game.player.y = game.world.spawn_point()
+    if with_extras:
+        extras.setup(game)
     return game
 
 
@@ -48,7 +52,7 @@ def step(game, screen, events, dt):
         else:
             call(MODULES, "handle_event", game, event)
     if not game.paused:
-        call(MODULES, "update", game, min(dt, MAX_DT))
+        call(MODULES + (extras,), "update", game, min(dt, MAX_DT))
     call(DRAW_ORDER, "draw", game, screen)
 
 
