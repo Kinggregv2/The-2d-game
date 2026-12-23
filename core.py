@@ -85,6 +85,7 @@ class Game:
         self.baby_mode = baby_mode  # only decides whether there is a minimap
         self.extreme_mode = extreme_mode  # only decides whether bounced rays are drawn
         self.sight = []  # what the 1D view hits this frame, set by view.draw
+        self.extras = []  # optional surprises that are on, see extras.py
         self.world = None
         self.inventory = None
         self.npcs = None

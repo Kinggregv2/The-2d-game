@@ -84,6 +84,13 @@ game.npcs.spawn(x, y, sides=5, parts=[Part(4, 0.15, move=circle)])
 - `extreme.py`: up to 4 rows of 48px right under the 1D line, one per bounce, only in extreme mode. Keep that area clear too. Bounced rays fade to black at 48 tiles travelled; the 1D line keeps its 16. Bounced rays can show the player.
 - `raycast` results also have `edge`, the direction (x, y) of the surface that was hit.
 
+## Added by the extras
+- `stalker.py`, `fog.py`, `dizziness.py`, `mimic.py`: optional surprises. To remove one, delete its file or set `ENABLED = False` in it. Nothing else changes. Settings are constants at the top of each file.
+- `extras.py` loads the ones that exist. To drop the whole system, delete `extras.py` and its lines in main.py.
+- `new_game(..., with_extras=False)` makes a game without any of them. The tutorial uses this.
+- Mimics are real stone tiles until the player gets close, then normal NPCs (squares). The stalker is an entity of kind `'stalker'`, so the wandering code leaves it alone.
+- Fog also cuts `game.sight`, so the minimap and the bounced rays show nothing the fog hides.
+
 ## Added by the tutorial
 - `tutorial.py`: opened with "Tutorial" on the create world screen. A small closed room and a list of lessons (`LESSONS`), each with a text, a goal and a check. Add a lesson by writing a `Lesson` class and putting it in the list.
 - `game.tutorial` is None in a normal game, and then nothing of it runs or shows.
